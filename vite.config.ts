@@ -13,6 +13,19 @@ import { worldCountriesFilter } from "./scripts/vite-plugin-world-countries-filt
 function localKomariThemePlugin(): Plugin {
   const themeRequestPath = "/themes/Commander/komari-theme.json"
   const localThemeFile = path.resolve(__dirname, "komari-theme.json")
+  const devManifest = JSON.stringify({
+    id: "/",
+    name: "Komari Monitor",
+    short_name: "Komari",
+    description: "A simple server monitor tool.",
+    lang: "en",
+    theme_color: "#0a0e14",
+    background_color: "#0a0e14",
+    display: "standalone",
+    orientation: "any",
+    scope: "/",
+    start_url: "/",
+  })
 
   return {
     name: "local-komari-theme",
@@ -23,6 +36,13 @@ function localKomariThemePlugin(): Plugin {
         if (!req.url) return next()
 
         const url = new URL(req.url, "http://localhost")
+        if (url.pathname === "/manifest.webmanifest") {
+          res.statusCode = 200
+          res.setHeader("Content-Type", "application/manifest+json; charset=utf-8")
+          res.setHeader("Cache-Control", "no-store")
+          res.end(devManifest)
+          return
+        }
         if (!url.pathname.endsWith(themeRequestPath)) return next()
 
         fs.readFile(localThemeFile, (err, data) => {

@@ -161,7 +161,7 @@ const UptimeBar = memo(function UptimeBar({ slots }: UptimeBarProps) {
           className="absolute -top-9 z-10 max-w-[calc(100vw-2rem)] px-2 py-1 rounded border border-border bg-popover text-xxs font-mono text-popover-foreground whitespace-nowrap pointer-events-none shadow-lg"
           style={{ left: `clamp(5rem, ${tooltip.left}px, calc(100% - 5rem))`, transform: 'translateX(-50%)' }}
         >
-          {formatTooltipDate(slots[tooltip.idx].start)} — {slots[tooltip.idx].status.toUpperCase()}
+          {formatTooltipDate(slots[tooltip.idx].start)}: {slots[tooltip.idx].status}
         </div>
       )}
     </div>
@@ -226,7 +226,7 @@ const NodeRow = memo(function NodeRow({ node, uptime, loading, onNavigate }: Nod
             ) : (
               <span className="text-xs font-mono text-muted-foreground">—</span>
             )}
-            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-all -translate-x-1 group-hover:translate-x-0" />
+            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-[opacity,transform] duration-150 -translate-x-1 group-hover:translate-x-0" />
           </span>
         </div>
         <div className="relative pt-[3px]">
@@ -617,7 +617,7 @@ export function UptimeView({ nodes }: UptimeViewProps) {
                   <span className="text-muted-foreground/60 text-xxs uppercase hidden sm:inline">{t('status.off')}</span>
                 </div>
                 <div className="flex items-center gap-1 px-2 py-0.5 bg-muted/20">
-                  <span className="text-muted-foreground/60 text-xxs uppercase mr-0.5">ALL</span>
+                  <span className="text-muted-foreground/85 text-xxs mr-0.5">{t('filter.all')}</span>
                   <span className="text-foreground/80 font-bold leading-none">{totalCount}</span>
                 </div>
               </div>

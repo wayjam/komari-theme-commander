@@ -115,5 +115,12 @@ export function SystemIcon({ kind, value, useBrandColor, style, ...rest }: Syste
       }
     }
   }
-  return <Icon aria-label={label} style={useBrandColor && brand ? { color: brand, ...style } : style} {...rest} />;
+  const isHidden = rest['aria-hidden'] === true || rest['aria-hidden'] === 'true';
+  return (
+    <Icon
+      aria-label={isHidden ? undefined : label}
+      style={useBrandColor && brand ? { color: brand, ...style } : style}
+      {...rest}
+    />
+  );
 }

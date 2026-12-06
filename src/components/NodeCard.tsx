@@ -68,7 +68,7 @@ function HudGauge({
   return (
     <div className="hud-gauge" data-channel={channel} data-status={status}>
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-xs font-mono text-muted-foreground uppercase tracking-wider hud-gauge__label">
+        <span className="text-xs font-mono text-muted-foreground hud-gauge__label">
           {label}
         </span>
         <span className="flex items-baseline gap-1.5 leading-none">
@@ -170,21 +170,21 @@ function MobileResourcePill({
   const pct = Math.min(Math.max(value, 0), 100);
   const tone =
     status === 'critical'
-      ? 'text-destructive border-destructive/25 bg-destructive/8'
+      ? 'text-destructive'
       : status === 'warning'
-        ? 'text-warning border-warning/25 bg-warning/8'
-        : 'text-foreground border-border/25 bg-muted/20';
+        ? 'text-warning'
+        : 'text-foreground';
   return (
-    <div className={cn('min-w-0 rounded-md border px-2 py-1.5', tone)} data-channel={channel}>
+    <div className={cn('min-w-0 px-2 py-1.5', tone)} data-channel={channel}>
       <div className="flex items-baseline justify-between gap-1">
-        <span className="truncate text-xxs font-mono uppercase tracking-wider text-muted-foreground/75">
+        <span className="truncate text-xxs font-mono text-muted-foreground">
           {label}
         </span>
         <span className="shrink-0 text-xs font-metric font-bold tabular-nums">
-          {value.toFixed(0)}<span className="text-xxs opacity-60">%</span>
+          {value.toFixed(0)}<span className="text-xxs opacity-70">%</span>
         </span>
       </div>
-      <div className="mt-1 h-1 overflow-hidden rounded-full bg-background/45">
+      <div className="mt-1 h-1 overflow-hidden rounded-full bg-background/50">
         <div
           className={cn(
             'h-full rounded-full',
@@ -219,7 +219,7 @@ function MobileTelemetryTile({
   sub?: string;
 }) {
   return (
-    <div className="min-w-0 rounded-md border border-border/20 bg-background/35 px-2.5 py-1.5 shadow-[inset_0_1px_0_color-mix(in_oklch,var(--foreground)_5%,transparent)] hud-data-cell">
+    <div className="min-w-0 px-2.5 py-2 hud-data-cell">
       <div className="mb-1 flex items-center gap-1.5 type-hud-label-sm">
         <Icon className={cn('h-3 w-3 shrink-0', tone ? `${tone} opacity-90` : 'opacity-75')} aria-hidden />
         <span className="truncate">{label}</span>
@@ -227,7 +227,7 @@ function MobileTelemetryTile({
       <div className={cn('truncate text-sm font-metric font-bold leading-none tabular-nums', tone)}>
         {value}
       </div>
-      {sub && <div className="mt-1 truncate text-xxs font-metric text-muted-foreground/60">{sub}</div>}
+      {sub && <div className="mt-1 truncate text-xxs font-metric text-muted-foreground/80">{sub}</div>}
     </div>
   );
 }
@@ -252,9 +252,9 @@ function MobileNetworkTile({
   totalLabel: string;
 }) {
   return (
-    <div className="col-span-2 min-w-0 rounded-md border border-border/20 bg-background/35 px-2.5 py-1.5 shadow-[inset_0_1px_0_color-mix(in_oklch,var(--foreground)_5%,transparent)] hud-data-cell">
+    <div className="col-span-2 min-w-0 border-t border-border/25 px-2.5 py-2 hud-data-cell">
       <div className="mb-1.5 flex items-center gap-1.5 type-hud-label-sm">
-        <span className="stat-chip stat-chip--network"><Network className="h-3 w-3" /></span>
+        <Network className="h-3 w-3 shrink-0 text-primary opacity-80" aria-hidden />
         <span>{label}</span>
       </div>
       <div className="grid min-w-0 grid-cols-2 gap-2">
@@ -266,11 +266,11 @@ function MobileNetworkTile({
           <div className="truncate text-sm font-metric font-bold leading-none tabular-nums">
             {formatSpeed(up)}
           </div>
-          <div className="mt-1 truncate text-xxs font-metric text-muted-foreground/60">
+          <div className="mt-1 truncate text-xxs font-metric text-muted-foreground/80">
             {totalLabel} {formatBytes(totalUp)}
           </div>
         </div>
-        <div className="min-w-0 border-l border-border/20 pl-2">
+        <div className="min-w-0 border-l border-border/25 pl-2">
           <div className="flex items-center gap-1 type-hud-label-sm text-chart-8">
             <ArrowDown className="h-3 w-3 shrink-0" aria-hidden />
             <span>{downLabel}</span>
@@ -278,7 +278,7 @@ function MobileNetworkTile({
           <div className="truncate text-sm font-metric font-bold leading-none tabular-nums">
             {formatSpeed(down)}
           </div>
-          <div className="mt-1 truncate text-xxs font-metric text-muted-foreground/60">
+          <div className="mt-1 truncate text-xxs font-metric text-muted-foreground/80">
             {totalLabel} {formatBytes(totalDown)}
           </div>
         </div>
@@ -312,21 +312,11 @@ export const NodeCard = memo(function NodeCard({ node }: NodeCardProps) {
     node.price === -1 ? t('label.free') : node.price === 0 ? t('label.notSet') : `${node.currency}${node.price}`;
   return (
     <div className={cn(
-      'node-card-commander group relative flex h-full flex-col overflow-hidden rounded-lg border bg-card/80 backdrop-blur-xl transition-all duration-300',
+      'node-card-commander group relative flex h-full flex-col overflow-hidden rounded-lg border bg-card/80 backdrop-blur-xl transition-[border-color,box-shadow] duration-200',
       'hover:shadow-lg hover:shadow-primary/5 commander-corners',
       isOnline ? 'border-border/50' : 'border-destructive/25 offline-card'
     )}>
       <span className="corner-bottom" />
-      {/* Corner brackets + real data overlay (Visible on Hover or Critical) */}
-      <div className={cn(
-        "absolute inset-0 pointer-events-none transition-opacity duration-500 z-20",
-        (cpuStatus === 'critical' || ramStatus === 'critical') ? "opacity-100" : "opacity-0 group-hover:opacity-40"
-      )}>
-        <div className="absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-primary/40" />
-        <div className="absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-primary/40" />
-        <div className="absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-primary/40" />
-        <div className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-primary/40" />
-      </div>
       {/* Top neon accent line */}
       <div className={cn(
         'absolute top-0 left-0 right-0 h-[2px] z-10',
@@ -334,12 +324,12 @@ export const NodeCard = memo(function NodeCard({ node }: NodeCardProps) {
       )} />
       {/* Header */}
       <div className="p-3 sm:p-4 relative z-10">
-        <div className="min-w-0 flex flex-col gap-2">
+        <div className="min-w-0 flex flex-col gap-1.5">
           {/* Node name row — status · flag · name */}
           <div className="flex items-center gap-2 min-w-0">
             <span className={cn(
               'w-2 h-2 rounded-full flex-shrink-0',
-              isOnline ? 'bg-success motion-safe:animate-pulse' : 'bg-destructive'
+              isOnline ? 'bg-success' : 'bg-destructive'
             )} />
             <RegionFlag region={node.region} size="md" />
             <h3
@@ -355,31 +345,31 @@ export const NodeCard = memo(function NodeCard({ node }: NodeCardProps) {
               </div>
             )}
           </div>
-          {/* Tags row */}
-          <div className="flex items-center gap-1.5 sm:gap-2 ml-0 sm:ml-4 flex-wrap">
+          {/* Compact single-line metadata + tags row so gauges align across sibling cards */}
+          <div className="flex items-center gap-1.5 ml-0 sm:ml-4 min-h-[22px] overflow-hidden flex-nowrap">
             {node.group && (
-              <span className="text-xs font-mono text-primary/80 bg-primary/15 px-1.5 py-0.5 rounded-sm">
+              <span className="text-xs font-medium text-primary shrink-0">
                 {node.group}
               </span>
             )}
-            {tagList.slice(0, 5).map((tag, i) => (
-              <TagPill key={i} label={tag.label} color={tag.color} size="sm" />
+            {tagList.slice(0, 3).map((tag, i) => (
+              <TagPill key={i} label={tag.label} color={tag.color} size="xs" className="truncate max-w-[5.5rem]" />
             ))}
-            {tagList.length > 5 && (
+            {tagList.length > 3 && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="text-xs font-mono text-muted-foreground/60 bg-muted/40 px-1.5 py-0.5 rounded-sm cursor-default">
-                    +{tagList.length - 5}
+                  <span className="text-xxs font-mono text-muted-foreground cursor-default shrink-0">
+                    +{tagList.length - 3}
                   </span>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" className="text-xs font-mono">
-                  {tagList.slice(5).map(t => t.label).join(', ')}
+                  {tagList.slice(3).map(t => t.label).join(', ')}
                 </TooltipContent>
               </Tooltip>
             )}
             {node.hidden && (
-              <span className="text-xs font-mono text-warning/80 bg-warning/15 px-1.5 py-0.5 rounded-sm">
-                {t('node.hidden')}
+              <span className="text-xxs font-medium text-warning shrink-0">
+                · {t('node.hidden')}
               </span>
             )}
             {(() => {
@@ -388,12 +378,12 @@ export const NodeCard = memo(function NodeCard({ node }: NodeCardProps) {
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <span className={cn(
-                      'text-xxs font-mono px-1.5 py-0.5 rounded-sm cursor-default shrink-0',
+                      'text-xxs font-mono cursor-default shrink-0 ml-auto',
                       expiryStatus === 'expired'
-                        ? 'text-destructive/85 bg-destructive/15'
+                        ? 'text-destructive font-semibold'
                         : expiryStatus === 'warning'
-                          ? 'text-warning/85 bg-warning/15'
-                          : 'text-muted-foreground/55 bg-muted/35',
+                          ? 'text-warning font-semibold'
+                          : 'text-muted-foreground/85',
                     )}>
                       {formatExpiry(node.expired_at)}
                     </span>
@@ -419,8 +409,8 @@ export const NodeCard = memo(function NodeCard({ node }: NodeCardProps) {
           {(node.os || node.arch) && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <div className="flex items-center gap-1.5 text-xs sm:text-sm text-muted-foreground/65 truncate ml-0 sm:ml-4 cursor-default">
-                  <SystemIcon kind="os" value={node.os} className="h-3 w-3 shrink-0 opacity-70" />
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground/85 truncate ml-0 sm:ml-4 cursor-default">
+                  <SystemIcon kind="os" value={node.os} aria-hidden className="h-3 w-3 shrink-0 opacity-75" />
                   <span className="truncate">
                     {node.os}{node.os && node.arch && ' · '}{node.virtualization && `${node.virtualization}/`}{node.arch}
                   </span>
@@ -442,8 +432,8 @@ export const NodeCard = memo(function NodeCard({ node }: NodeCardProps) {
       <div className="flex flex-1 flex-col px-3 pb-3 sm:px-4 relative z-10">
         {stats ? (
           <div className="space-y-2">
-            {/* Mobile summary — compact scan-first layout for GRID view. */}
-            <div className="grid grid-cols-3 gap-1.5 sm:hidden">
+            {/* Mobile summary — flat tinted strip with hairline dividers (no nested borders). */}
+            <div className="grid grid-cols-3 divide-x divide-border/25 rounded-md bg-muted/25 sm:hidden">
               <MobileResourcePill channel="cpu" label={t('label.cpu')} value={cpuUsage} status={cpuStatus} />
               <MobileResourcePill channel="ram" label={t('label.ram')} value={ramUsage} status={ramStatus} />
               <MobileResourcePill channel="disk" label={t('label.disk')} value={diskUsage} status={diskStatus} />
@@ -471,8 +461,8 @@ export const NodeCard = memo(function NodeCard({ node }: NodeCardProps) {
                 <Sparkline data={cpuSparkline} width={80} height={18} />
               </div>
             )}
-            {/* Mobile telemetry — clarify ambiguous UP by separating UPTIME from NET FLOW. */}
-            <div className="grid grid-cols-2 gap-1.5 pt-1 sm:hidden">
+            {/* Mobile telemetry — flat hairline-divided block (no nested card cages). */}
+            <div className="grid grid-cols-2 rounded-md bg-muted/20 divide-x divide-border/25 sm:hidden">
               <MobileTelemetryTile
                 icon={Activity}
                 label={`${t('label.load')} · ${t('label.load1m')}`}
@@ -503,9 +493,9 @@ export const NodeCard = memo(function NodeCard({ node }: NodeCardProps) {
                 totalLabel={t('label.total')}
               />
             </div>
-            {/* Desktop/tablet HUD metric strip */}
+            {/* Desktop/tablet metric strip — flat hairline dividers instead of nested cards */}
             <div className={cn(
-              'hidden sm:grid gap-1.5 pt-1',
+              'hidden sm:grid divide-x divide-border/25 border-t border-border/30 mt-2 pt-2',
               pingLatency !== null ? 'grid-cols-5' : 'grid-cols-4',
             )}>
               <CompactMetric
