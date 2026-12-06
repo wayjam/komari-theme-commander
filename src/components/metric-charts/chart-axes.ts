@@ -1,7 +1,6 @@
 import { useMemo, useCallback } from 'react';
 
 export type MetricChartLayoutMode = 'modal' | 'detail';
-
 export function useMetricChartAxes(
   mode: MetricChartLayoutMode,
   chartDataLength: number,
@@ -18,11 +17,9 @@ export function useMetricChartAxes(
       left: isMobile ? 4 : 16,
     };
   }, [mode, isMobile]);
-
   const timeFormatterModal = useCallback((value: string) => {
     return new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }, []);
-
   const timeFormatterDetail = useCallback(
     (value: number | string, index: number) => {
       if (!chartDataLength) return '';
@@ -38,7 +35,6 @@ export function useMetricChartAxes(
     },
     [chartDataLength, isMobile],
   );
-
   const xAxisProps = useMemo(() => {
     if (mode === 'modal') {
       return {
@@ -66,7 +62,6 @@ export function useMetricChartAxes(
       height,
     };
   }, [mode, isMobile, timeFormatterModal, timeFormatterDetail]);
-
   const yAxisConfig = useMemo(
     () => ({
       tick: { fontSize: isMobile ? 10 : 12, dx: -5 },
@@ -74,7 +69,6 @@ export function useMetricChartAxes(
     }),
     [isMobile],
   );
-
   const yPctProps = useMemo(() => {
     const base = {
       domain: [0, 100] as [number, number],
@@ -94,7 +88,6 @@ export function useMetricChartAxes(
       width: yAxisConfig.width,
     };
   }, [mode, yAxisConfig]);
-
   const yPlainProps = useMemo(() => {
     if (mode === 'modal') {
       return { tickLine: false, axisLine: false, tick: { fontSize: 10 }, width: 38 };
@@ -108,6 +101,5 @@ export function useMetricChartAxes(
       width: yAxisConfig.width,
     };
   }, [mode, yAxisConfig]);
-
   return { margin, xAxisProps, yPctProps, yPlainProps, yAxisConfig };
 }

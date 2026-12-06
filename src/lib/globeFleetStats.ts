@@ -20,16 +20,13 @@ export function computeGlobeFleetStats(nodes: NodeWithStatus[]): GlobeFleetStats
   let totalUp = 0;
   let totalDown = 0;
   const zones = new Set<string>();
-
   for (const n of nodes) {
     if (n.status === 'offline') offline++;
-
     const emoji = extractRegionEmoji(n.region);
     if (emoji) {
       const coords = getCoords(emoji);
       if (coords[0] !== 0 || coords[1] !== 0) zones.add(emoji);
     }
-
     if (n.status === 'online' && n.stats) {
       cpuSum += n.stats.cpu.usage;
       cpuCount++;
@@ -39,7 +36,6 @@ export function computeGlobeFleetStats(nodes: NodeWithStatus[]): GlobeFleetStats
       if (n.stats.cpu.usage > 90 || ramPct > 95) critical++;
     }
   }
-
   return {
     avgCpu: cpuCount > 0 ? cpuSum / cpuCount : 0,
     critical,

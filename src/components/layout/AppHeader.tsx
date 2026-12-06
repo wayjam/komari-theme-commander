@@ -25,7 +25,6 @@ interface AppHeaderProps {
 
 function CriticalLoadBanner({ compact }: { compact?: boolean }) {
   const { t } = useTranslation();
-
   return (
     <div
       className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-destructive/10 border border-destructive/20 text-xs font-mono text-destructive motion-safe:animate-pulse threat-badge shrink-0"
@@ -56,7 +55,6 @@ function HeaderUtilityControls({ layout }: { layout: 'desktop' | 'mobile' }) {
       ? `${t('action.admin')}: ${appConfig.username}`
       : t('action.admin');
   const adminTitle = appConfig.isLoggedIn ? (appConfig.username || t('action.admin')) : t('action.admin');
-
   const privacyButton = (
     <Button
       variant="ghost"
@@ -73,7 +71,6 @@ function HeaderUtilityControls({ layout }: { layout: 'desktop' | 'mobile' }) {
       <Fingerprint className={cn(iconClass, privacyMode && 'text-primary')} aria-hidden />
     </Button>
   );
-
   const adminButton = (
     <Button
       variant="ghost"
@@ -88,7 +85,6 @@ function HeaderUtilityControls({ layout }: { layout: 'desktop' | 'mobile' }) {
         : <Settings className={iconClass} aria-hidden />}
     </Button>
   );
-
   if (isDesktop) {
     return (
       <div className="flex items-center gap-1">
@@ -111,7 +107,6 @@ function HeaderUtilityControls({ layout }: { layout: 'desktop' | 'mobile' }) {
       </div>
     );
   }
-
   return (
     <div className="flex items-center gap-1 shrink-0">
       <LanguageSwitcher />
@@ -129,9 +124,7 @@ export function AppHeader({ siteName, siteDescription, logoSrc, hasCriticalNode 
   const { viewMode, setViewMode } = useViewMode();
   const appConfig = useAppConfig();
   const { themeConfig } = appConfig;
-
   const isDashboard = location.pathname === '/';
-
   const viewButtons = useMemo<ViewTab<ViewMode>[]>(() => {
     const all: ViewTab<ViewMode>[] = [
       { mode: 'globe', icon: Globe, label: t('view.globe') },
@@ -145,7 +138,6 @@ export function AppHeader({ siteName, siteDescription, logoSrc, hasCriticalNode 
       return true;
     });
   }, [t, themeConfig]);
-
   const handleViewTabChange = useCallback(
     (mode: ViewMode) => {
       setViewMode(mode);
@@ -153,14 +145,12 @@ export function AppHeader({ siteName, siteDescription, logoSrc, hasCriticalNode 
     },
     [setViewMode, isDashboard, navigate],
   );
-
   const handleViewTabHover = useCallback(
     (mode: ViewMode) => {
       if (mode !== viewMode) prefetchDashboardView(mode);
     },
     [viewMode],
   );
-
   return (
     <header className="sticky top-0 z-50 border-b border-border/50 bg-background/85 backdrop-blur-xl relative pt-safe">
       <div className="commander-scanner-effect" />
@@ -191,7 +181,6 @@ export function AppHeader({ siteName, siteDescription, logoSrc, hasCriticalNode 
             <HeaderUtilityControls layout="desktop" />
           </div>
         </div>
-
         <div className="sm:hidden flex items-center justify-between h-9 pt-1.5 pb-1 mb-1 min-w-0">
           <button
             type="button"

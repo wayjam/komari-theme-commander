@@ -13,18 +13,6 @@ interface GlobeTopStripProps {
   onStopRotation: () => void;
 }
 
-/**
- * Top KPI strip — the "Mission Ops" header.
- * Single horizontal row, monospace, terminal-style separators.
- * Collapses gracefully on narrow viewports.
- *
- * Note on omissions (intentional — avoid duplicate signals already shown elsewhere):
- *  - FLOW (aggregate IN/OUT) + fleet CPU → covered by the site footer.
- *  - FLEET (online/total)                → covered by the right sidebar status block.
- *  This strip focuses on rotation control, mapped region count, and fleet
- *  exceptions. Offline nodes are surfaced here because they otherwise only
- *  become obvious after opening the fleet sidebar.
- */
 export const GlobeTopStrip = memo(function GlobeTopStrip({
   nodes,
   autoRotate,
@@ -39,7 +27,6 @@ export const GlobeTopStrip = memo(function GlobeTopStrip({
     const coords = getCoords(emoji);
     return coords[0] === 0 && coords[1] === 0 ? count + 1 : count;
   }, 0), [nodes]);
-
   return (
     <div className="globe-top-strip relative w-full px-3 sm:px-4 py-1 flex items-center gap-3 sm:gap-4 text-xs font-mono uppercase tracking-[0.18em] overflow-hidden">
       {/* Brand segment — always visible */}
@@ -50,10 +37,8 @@ export const GlobeTopStrip = memo(function GlobeTopStrip({
         </span>
         <span className="text-primary/80 font-display">{t('hud.missionOps')}</span>
       </div>
-
       {/* Spacer */}
       <div className="flex-1 min-w-0" />
-
       {stats.regionCount > 0 && (
         <div className="hidden sm:flex items-center gap-2 shrink-0">
           <MapPinned className="h-3 w-3 text-primary/75" />
@@ -63,7 +48,6 @@ export const GlobeTopStrip = memo(function GlobeTopStrip({
           </span>
         </div>
       )}
-
       {unmappedCount > 0 && (
         <div className="hidden sm:flex items-center gap-2 shrink-0 text-warning/80">
           <MapPinned className="h-3 w-3" />
@@ -71,7 +55,6 @@ export const GlobeTopStrip = memo(function GlobeTopStrip({
           <span className="font-metric tracking-normal">{unmappedCount}</span>
         </div>
       )}
-
       {/* Exceptions — keep offline and live-metric alerts visible together. */}
       {stats.offline > 0 && (
         <div
@@ -86,7 +69,6 @@ export const GlobeTopStrip = memo(function GlobeTopStrip({
           </span>
         </div>
       )}
-
       {stats.critical > 0 && (
         <div className="flex items-center gap-2 shrink-0">
           <AlertTriangle className="h-3 w-3 text-destructive motion-safe:animate-pulse" />
@@ -96,16 +78,13 @@ export const GlobeTopStrip = memo(function GlobeTopStrip({
           </span>
         </div>
       )}
-
       {stats.critical === 0 && stats.offline === 0 && (
         <div className="hidden sm:flex items-center gap-2 shrink-0">
           <ShieldCheck className="h-3 w-3 text-success" />
           <span className="text-success/80">{t('hud.nominal')}</span>
         </div>
       )}
-
       <Sep className="hidden sm:inline" />
-
       {/* Rotation control — far right of Mission Ops row */}
       {autoRotate ? (
         <button
@@ -131,7 +110,6 @@ export const GlobeTopStrip = memo(function GlobeTopStrip({
     </div>
   );
 });
-
 function Sep({ className = '' }: { className?: string }) {
   return (
     <span

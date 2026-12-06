@@ -28,11 +28,9 @@ import {
 import { useMetricChartAxes, type MetricChartLayoutMode } from './chart-axes';
 
 export type { MetricChartLayoutMode };
-
 interface BaseProps {
   chartData: ChartDataPoint[];
   mode: MetricChartLayoutMode;
-  /** Responsive detail layout; ignored when mode is `modal`. */
   isMobile?: boolean;
   containerClassName: string;
   emptyContent?: ReactNode;
@@ -46,7 +44,6 @@ function EmptyChart({ children }: { children: ReactNode }) {
   );
 }
 
-/** Recharts calls `onClick(legendPayloadEntry, index, event)` — entry carries `dataKey`. */
 function useSeriesLegendToggle(): [
   Record<string, boolean>,
   (entry: { dataKey?: unknown }, index: number, event: MouseEvent) => void,
@@ -73,11 +70,9 @@ export function CpuUsageLineChart({
   const { margin, xAxisProps, yPctProps } = useMetricChartAxes(mode, chartData.length, isMobile);
   const showLegend = mode === 'detail';
   const cfg = { cpu: { label: t('label.cpu'), color: chartColors[0] } };
-
   if (!chartData.length) {
     return <EmptyChart>{emptyContent ?? <span className="text-xs font-mono text-muted-foreground">{t('chart.noData')}</span>}</EmptyChart>;
   }
-
   return (
     <ChartContainer config={cfg} className={containerClassName}>
       <LineChart data={chartData} margin={margin}>
@@ -118,11 +113,9 @@ export function SystemLoadLineChart({
   const { margin, xAxisProps, yPlainProps } = useMetricChartAxes(mode, chartData.length, isMobile);
   const showLegend = mode === 'detail';
   const cfg = { load: { label: t('label.load'), color: chartColors[1] } };
-
   if (!chartData.length) {
     return <EmptyChart>{emptyContent ?? <span className="text-xs font-mono text-muted-foreground">{t('chart.noData')}</span>}</EmptyChart>;
   }
-
   return (
     <ChartContainer config={cfg} className={containerClassName}>
       <LineChart data={chartData} margin={margin}>
@@ -164,11 +157,9 @@ export function MemoryLineChart({
     ram: { label: t('label.ram'), color: chartColors[2] },
     swap: { label: t('label.swap'), color: chartColors[8] },
   };
-
   if (!chartData.length) {
     return <EmptyChart>{emptyContent ?? <span className="text-xs font-mono text-muted-foreground">{t('chart.noData')}</span>}</EmptyChart>;
   }
-
   return (
     <ChartContainer config={cfg} className={containerClassName}>
       <LineChart data={chartData} margin={margin}>
@@ -225,11 +216,9 @@ export function DiskUsageLineChart({
   const { margin, xAxisProps, yPctProps } = useMetricChartAxes(mode, chartData.length, isMobile);
   const showLegend = mode === 'detail';
   const cfg = { disk: { label: t('label.disk'), color: chartColors[3] } };
-
   if (!chartData.length) {
     return <EmptyChart>{emptyContent ?? <span className="text-xs font-mono text-muted-foreground">{t('chart.noData')}</span>}</EmptyChart>;
   }
-
   return (
     <ChartContainer config={cfg} className={containerClassName}>
       <LineChart data={chartData} margin={margin}>
@@ -265,11 +254,9 @@ export function ConnectionsLineChart({
     connections: { label: t('label.tcp'), color: chartColors[4] },
     connections_udp: { label: t('label.udp'), color: chartColors[5] },
   };
-
   if (!chartData.length) {
     return <EmptyChart>{emptyContent ?? <span className="text-xs font-mono text-muted-foreground">{t('chart.noData')}</span>}</EmptyChart>;
   }
-
   return (
     <ChartContainer config={cfg} className={containerClassName}>
       <LineChart data={chartData} margin={margin}>
@@ -317,11 +304,9 @@ export function ProcessLineChart({
   const { margin, xAxisProps, yPlainProps } = useMetricChartAxes(mode, chartData.length, isMobile);
   const showLegend = mode === 'detail';
   const cfg = { process: { label: t('chart.process'), color: chartColors[8] } };
-
   if (!chartData.length) {
     return <EmptyChart>{emptyContent ?? <span className="text-xs font-mono text-muted-foreground">{t('chart.noData')}</span>}</EmptyChart>;
   }
-
   return (
     <ChartContainer config={cfg} className={containerClassName}>
       <LineChart data={chartData} margin={margin}>
@@ -362,7 +347,6 @@ export function NetworkTrafficAreaChart({
     network_in: { label: t('label.in'), color: chartColors[6] },
     network_out: { label: t('label.out'), color: chartColors[7] },
   };
-
   const trafficYAxis =
     mode === 'modal'
       ? {
@@ -381,13 +365,10 @@ export function NetworkTrafficAreaChart({
           tick: { ...yAxisConfig.tick, dx: -5 },
           width: isMobile ? 50 : 60,
         };
-
   const fillOpacity = mode === 'modal' ? 0.12 : 0.15;
-
   if (!chartData.length) {
     return <EmptyChart>{emptyContent ?? <span className="text-xs font-mono text-muted-foreground">{t('chart.noData')}</span>}</EmptyChart>;
   }
-
   return (
     <ChartContainer config={cfg} className={containerClassName}>
       <AreaChart data={chartData} margin={margin}>
@@ -433,10 +414,8 @@ export function NetworkTrafficAreaChart({
     </ChartContainer>
   );
 }
-
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type LegendHandler = (e: any) => void;
-
 export function PingLatencyLineChart({
   pingChartData,
   tasks,
@@ -460,12 +439,10 @@ export function PingLatencyLineChart({
 }) {
   const { t } = useTranslation();
   const { margin, xAxisProps, yAxisConfig } = useMetricChartAxes(mode, pingChartData.length, isMobile);
-
   const pingConfig: Record<string, { label: string; color: string }> = {};
   tasks.forEach((tk, i) => {
     pingConfig[String(tk.id)] = { label: tk.name, color: chartColors[i % chartColors.length] };
   });
-
   const yPing =
     mode === 'modal'
       ? {
@@ -486,11 +463,9 @@ export function PingLatencyLineChart({
           tick: yAxisConfig.tick,
           width: isMobile ? 45 : 50,
         };
-
   if (!pingChartData.length) {
     return <EmptyChart>{emptyContent ?? <span className="text-xs font-mono text-muted-foreground">{t('chart.noPingData')}</span>}</EmptyChart>;
   }
-
   return (
     <ChartContainer config={pingConfig} className={containerClassName}>
       <LineChart data={pingChartData} margin={margin}>

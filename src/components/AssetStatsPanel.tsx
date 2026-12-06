@@ -92,7 +92,6 @@ export function AssetStatsPanel({ nodes, onClose }: AssetStatsPanelProps) {
   const reduceMotion = useReducedMotion();
   const [groupBy, setGroupBy] = useState<AssetGroupBy>('group');
   const [sortBy, setSortBy] = useState<AssetSortBy>('value-desc');
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -105,20 +104,16 @@ export function AssetStatsPanel({ nodes, onClose }: AssetStatsPanelProps) {
       document.body.style.overflow = prev;
     };
   }, [onClose]);
-
   const stats = useMemo(
     () => computeAssetStats(nodes, groupBy, sortBy),
     [nodes, groupBy, sortBy],
   );
-
   const maxBreakdownTotal = useMemo(
     () => stats.breakdown.reduce((max, row) => Math.max(max, row.cycleTotal), 0),
     [stats.breakdown],
   );
-
   const backdropTransition = reduceMotion ? { duration: 0 } : { duration: 0.2 };
   const panelTransition = reduceMotion ? { duration: 0 } : { type: 'spring' as const, stiffness: 420, damping: 32 };
-
   const groupOptions: { value: AssetGroupBy; label: string }[] = [
     { value: 'group', label: t('assetStats.groupByGroup') },
     { value: 'region', label: t('assetStats.groupByRegion') },
@@ -129,7 +124,6 @@ export function AssetStatsPanel({ nodes, onClose }: AssetStatsPanelProps) {
     { value: 'weight', label: t('assetStats.sortWeight') },
     { value: 'name', label: t('assetStats.sortName') },
   ];
-
   return (
     <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
       <motion.div
@@ -153,7 +147,6 @@ export function AssetStatsPanel({ nodes, onClose }: AssetStatsPanelProps) {
         transition={panelTransition}
       >
         <span className="corner-bottom" />
-
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-border/40 px-4 py-3 bg-gradient-to-r from-muted/15 to-transparent">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -180,7 +173,6 @@ export function AssetStatsPanel({ nodes, onClose }: AssetStatsPanelProps) {
             <X className="h-4 w-4" />
           </button>
         </div>
-
         <div className="flex-1 min-h-0 flex flex-col">
           {stats.billableNodes === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-16 text-center">
@@ -228,7 +220,6 @@ export function AssetStatsPanel({ nodes, onClose }: AssetStatsPanelProps) {
                   <p className="text-xxs font-mono text-muted-foreground/50 px-1">{t('assetStats.mixedCurrencyNote')}</p>
                 )}
               </div>
-
               {/* Breakdown — independently scrollable when list is long */}
               {stats.breakdown.length > 0 && (
                 <div className="flex flex-1 min-h-0 flex-col px-3 pt-4 pb-2">
@@ -277,7 +268,6 @@ export function AssetStatsPanel({ nodes, onClose }: AssetStatsPanelProps) {
             </>
           )}
         </div>
-
         {/* Footer controls */}
         {stats.billableNodes > 0 && (
           <div className="border-t border-border/40 px-3 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 bg-muted/10">

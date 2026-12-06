@@ -10,11 +10,7 @@ import { PrivacyModeProvider } from './hooks/usePrivacyMode'
 import { TooltipProvider } from './components/ui/tooltip'
 import { registerPwa } from './lib/pwa'
 import App from './App.tsx'
-
-// Register the PWA service worker (idempotent, safe to call before render).
-// Wrapped in a microtask so it never blocks React's first paint.
 queueMicrotask(registerPwa)
-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>

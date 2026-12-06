@@ -7,7 +7,7 @@ import { SystemIcon } from '@/lib/systemIcon';
 import type { NodeWithStatus } from '@/services/api';
 import { getBestPingLatency } from '@/services/api';
 import { useRecentStats } from '@/hooks/useRecentStats';
-import { formatBytes, formatSpeed, formatUptime, getUsageStatus, calcTrafficUsage, formatTrafficType, getExpiryStatus, formatExpiry, cn } from '@/lib/utils';
+import { formatBytes, formatSpeed, formatUptime, getUsageStatus, calcTrafficUsage, formatTrafficType, getExpiryStatus, formatExpiry, cn , formatDateTime } from '@/lib/utils';
 import type { TrafficLimitType } from '@/lib/utils';
 import { useAppConfig } from '@/hooks/useAppConfig';
 import { Tooltip, TooltipTrigger, TooltipContent } from './ui/tooltip';
@@ -15,7 +15,6 @@ import { RegionFlag } from './RegionFlag';
 import { TagPill } from './TagPill';
 import { OfflineNodeState } from './OfflineNodeState';
 import { parseTagList } from '@/lib/parseTags';
-import dayjs from 'dayjs';
 
 interface NodeCardProps {
   node: NodeWithStatus;
@@ -23,7 +22,6 @@ interface NodeCardProps {
 
 type GaugeChannel = 'cpu' | 'ram' | 'disk' | 'traffic';
 type GaugeStatus = 'normal' | 'warning' | 'critical';
-
 function CompactMetric({
   icon: Icon,
   label,
@@ -49,16 +47,6 @@ function CompactMetric({
   );
 }
 
-/**
- * Polished resource gauge.
- * - Per-channel hue (cpu=chart-1, ram=chart-2, disk=chart-3) so eye can scan
- *   "which resource is hot" across many cards without reading labels.
- * - Status (warning/critical) overrides channel color — semantic always wins.
- * - Inset-shadow track gives a "machined groove" feel; gradient fill + leading
- *   cursor head adds direction & precise readout anchor.
- * - 3 unobtrusive 25/50/75% tick marks above the track (not on it) act as a
- *   ruler instead of cutting the bar into segments.
- */
 function HudGauge({
   label,
   value,
@@ -186,7 +174,6 @@ function MobileResourcePill({
       : status === 'warning'
         ? 'text-warning border-warning/25 bg-warning/8'
         : 'text-foreground border-border/25 bg-muted/20';
-
   return (
     <div className={cn('min-w-0 rounded-md border px-2 py-1.5', tone)} data-channel={channel}>
       <div className="flex items-baseline justify-between gap-1">
@@ -308,15 +295,12 @@ export const NodeCard = memo(function NodeCard({ node }: NodeCardProps) {
   const { isLoggedIn } = useAppConfig();
   const cpuSparkline = isOnline ? getCpuSparkline(node.uuid) : null;
   const navigate = useNavigate();
-
   const tagList = useMemo(() => {
     return parseTagList(node.tags).sort((a, b) => (a.color ? 0 : 1) - (b.color ? 0 : 1));
   }, [node.tags]);
-
   const cpuUsage = stats?.cpu?.usage ?? 0;
   const ramUsage = stats ? (stats.ram.used / stats.ram.total) * 100 : 0;
   const diskUsage = stats ? (stats.disk.used / stats.disk.total) * 100 : 0;
-
   const cpuStatus = getUsageStatus(cpuUsage, { warning: 60, critical: 80 });
   const ramStatus = getUsageStatus(ramUsage, { warning: 70, critical: 85 });
   const diskStatus = getUsageStatus(diskUsage, { warning: 75, critical: 90 });
@@ -326,7 +310,6 @@ export const NodeCard = memo(function NodeCard({ node }: NodeCardProps) {
   const expiryStatus = getExpiryStatus(node.expired_at);
   const priceLabel =
     node.price === -1 ? t('label.free') : node.price === 0 ? t('label.notSet') : `${node.currency}${node.price}`;
-
   return (
     <div className={cn(
       'node-card-commander group relative flex h-full flex-col overflow-hidden rounded-lg border bg-card/80 backdrop-blur-xl transition-all duration-300',
@@ -334,7 +317,6 @@ export const NodeCard = memo(function NodeCard({ node }: NodeCardProps) {
       isOnline ? 'border-border/50' : 'border-destructive/25 offline-card'
     )}>
       <span className="corner-bottom" />
-      
       {/* Corner brackets + real data overlay (Visible on Hover or Critical) */}
       <div className={cn(
         "absolute inset-0 pointer-events-none transition-opacity duration-500 z-20",
@@ -345,13 +327,11 @@ export const NodeCard = memo(function NodeCard({ node }: NodeCardProps) {
         <div className="absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-primary/40" />
         <div className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-primary/40" />
       </div>
-
       {/* Top neon accent line */}
       <div className={cn(
         'absolute top-0 left-0 right-0 h-[2px] z-10',
         isOnline ? 'bg-gradient-to-r from-primary via-primary to-accent' : 'bg-destructive/60'
       )} />
-
       {/* Header */}
       <div className="p-3 sm:p-4 relative z-10">
         <div className="min-w-0 flex flex-col gap-2">
@@ -369,7 +349,6 @@ export const NodeCard = memo(function NodeCard({ node }: NodeCardProps) {
               )}
               onClick={() => navigate(`/node/${node.uuid}`)}
             >{node.name}</h3>
-
             {(cpuStatus === 'critical' || ramStatus === 'critical') && (
               <div className="flex items-center gap-1 text-xs font-mono text-destructive font-bold motion-safe:animate-pulse ml-auto">
                 <AlertTriangle className="h-3 w-3" />
@@ -422,13 +401,13 @@ export const NodeCard = memo(function NodeCard({ node }: NodeCardProps) {
                   <TooltipContent side="bottom" className="whitespace-pre-line text-xs font-mono">
                     {isLoggedIn
                       ? t('label.expiryTooltipDetail', {
-                          date: dayjs(node.expired_at).format('YYYY-MM-DD HH:mm'),
+                          date: formatDateTime(node.expired_at),
                           cycle: node.billing_cycle ?? '-',
                           renewal: node.auto_renewal ? t('label.yes') : t('label.no'),
                           price: priceLabel,
                         })
                       : t('label.expiryTooltip', {
-                          date: dayjs(node.expired_at).format('YYYY-MM-DD HH:mm'),
+                          date: formatDateTime(node.expired_at),
                         })
                     }
                   </TooltipContent>
@@ -459,7 +438,6 @@ export const NodeCard = memo(function NodeCard({ node }: NodeCardProps) {
           )}
         </div>
       </div>
-
       {/* Content */}
       <div className="flex flex-1 flex-col px-3 pb-3 sm:px-4 relative z-10">
         {stats ? (
@@ -470,14 +448,12 @@ export const NodeCard = memo(function NodeCard({ node }: NodeCardProps) {
               <MobileResourcePill channel="ram" label={t('label.ram')} value={ramUsage} status={ramStatus} />
               <MobileResourcePill channel="disk" label={t('label.disk')} value={diskUsage} status={diskStatus} />
             </div>
-
             {/* Desktop/tablet resource gauges */}
             <div className="hidden space-y-2 sm:block">
               <HudGauge channel="cpu" label={t('label.cpu')} value={cpuUsage} status={cpuStatus} total={`${node.cpu_cores}C`} />
               <HudGauge channel="ram" label={t('label.ram')} value={ramUsage} status={ramStatus} total={formatBytes(stats.ram.total)} />
               <HudGauge channel="disk" label={t('label.disk')} value={diskUsage} status={diskStatus} total={formatBytes(stats.disk.total)} />
             </div>
-
             {/* Traffic limit bar */}
             {!!(node.traffic_limit && node.traffic_limit > 0 && node.traffic_limit_type && node.traffic_limit_type !== 'no_limit') && (
               <TrafficBar
@@ -488,7 +464,6 @@ export const NodeCard = memo(function NodeCard({ node }: NodeCardProps) {
                 label={t('label.traffic')}
               />
             )}
-
             {/* CPU Sparkline (login required) */}
             {isLoggedIn && cpuSparkline && (
               <div className="hidden sm:flex items-center gap-2 pt-0.5">
@@ -496,7 +471,6 @@ export const NodeCard = memo(function NodeCard({ node }: NodeCardProps) {
                 <Sparkline data={cpuSparkline} width={80} height={18} />
               </div>
             )}
-
             {/* Mobile telemetry — clarify ambiguous UP by separating UPTIME from NET FLOW. */}
             <div className="grid grid-cols-2 gap-1.5 pt-1 sm:hidden">
               <MobileTelemetryTile
@@ -529,7 +503,6 @@ export const NodeCard = memo(function NodeCard({ node }: NodeCardProps) {
                 totalLabel={t('label.total')}
               />
             </div>
-
             {/* Desktop/tablet HUD metric strip */}
             <div className={cn(
               'hidden sm:grid gap-1.5 pt-1',
@@ -568,8 +541,6 @@ export const NodeCard = memo(function NodeCard({ node }: NodeCardProps) {
                 value={formatUptime(stats.uptime)}
               />
             </div>
-
-
           </div>
         ) : (
           <OfflineNodeState

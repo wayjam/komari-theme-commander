@@ -25,7 +25,6 @@ function FooterLocalClock() {
   const timeRef = useRef<HTMLSpanElement>(null);
   const fullRef = useRef<HTMLSpanElement>(null);
   const tzRef = useRef<HTMLSpanElement>(null);
-
   useEffect(() => {
     const pad = (n: number) => String(n).padStart(2, '0');
     const tick = () => {
@@ -48,7 +47,6 @@ function FooterLocalClock() {
       }
     };
     tick();
-
     let id: ReturnType<typeof setInterval> | null = null;
     const start = () => {
       if (id != null) return;
@@ -67,7 +65,6 @@ function FooterLocalClock() {
         start();
       }
     };
-
     if (!document.hidden) start();
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
@@ -75,7 +72,6 @@ function FooterLocalClock() {
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [t]);
-
   return (
     <>
       <div
@@ -119,7 +115,6 @@ function FooterFleetMetrics({ avgCpu, totalUp, totalDown, className }: FooterFle
     avgCpu < 60 ? 'text-success' : avgCpu < 85 ? 'text-warning' : 'text-destructive';
   const upLabel = t('label.netUp');
   const downLabel = t('label.netDown');
-
   return (
     <div
       className={cn(
@@ -182,7 +177,6 @@ export function AppFooter({
 }: AppFooterProps) {
   const { t } = useTranslation();
   const appConfig = useAppConfig();
-
   return (
     <footer className="sticky bottom-0 z-40 border-t border-border/50 bg-background/85 backdrop-blur-xl relative pb-safe">
       <div className="footer-neon-line" />

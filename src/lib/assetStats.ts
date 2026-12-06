@@ -3,7 +3,6 @@ import { getExpiryTimestamp } from '@/lib/utils';
 
 export type AssetGroupBy = 'group' | 'region';
 export type AssetSortBy = 'value-desc' | 'value-asc' | 'weight' | 'name';
-
 export interface CurrencyTotals {
   currency: string;
   billableCount: number;
@@ -77,15 +76,12 @@ export function computeAssetStats(
   nowMs = Date.now(),
 ): AssetStatsResult {
   const billable = nodes.filter(isBillableNode);
-
   const currencyMap = new Map<string, CurrencyTotals>();
   const breakdownMap = new Map<string, AssetBreakdownRow>();
-
   for (const node of billable) {
     const currency = node.currency?.trim() || '?';
     const monthly = getNodeMonthlyEstimate(node);
     const remaining = getNodeRemainingValue(node, nowMs);
-
     const bucket = currencyMap.get(currency) ?? {
       currency,
       billableCount: 0,
@@ -98,7 +94,6 @@ export function computeAssetStats(
     bucket.monthlyTotal += monthly;
     bucket.remainingTotal += remaining;
     currencyMap.set(currency, bucket);
-
     const label = resolveGroupLabel(node, groupBy) || '—';
     const rowKey = `${label}\0${currency}`;
     const row = breakdownMap.get(rowKey) ?? {
@@ -118,10 +113,8 @@ export function computeAssetStats(
     row.maxWeight = Math.max(row.maxWeight, node.weight ?? 0);
     breakdownMap.set(rowKey, row);
   }
-
   const currencies = [...currencyMap.values()].sort((a, b) => b.cycleTotal - a.cycleTotal);
   const breakdown = [...breakdownMap.values()].sort((a, b) => compareBreakdown(a, b, sortBy));
-
   return {
     totalNodes: nodes.length,
     billableNodes: billable.length,

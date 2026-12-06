@@ -6,12 +6,6 @@ import { rpc2Client, RPC2ConnectionState } from '@/lib/rpc2';
 import { wsService } from '../services/api';
 import { Tooltip, TooltipTrigger, TooltipContent } from './ui/tooltip';
 
-/**
- * Format a timestamp as a relative-ish string suitable for the footer.
- * Falls back to a localised time when the snapshot is more than ~1 day
- * old; closer than that we use "Xm ago" / "Xs ago" so a glance tells
- * the user how stale the dashboard is.
- */
 function formatStaleness(ts: number): string {
   if (!ts) return '—';
   const dt = Date.now() - ts;
@@ -27,7 +21,6 @@ export function WebSocketStatus() {
   const [isConnected, setIsConnected] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(0);
-
   useEffect(() => {
     const checkConnection = () => {
       const state = rpc2Client.state;
@@ -38,19 +31,16 @@ export function WebSocketStatus() {
       );
       setLastUpdated(wsService.getLastUpdatedAt());
     };
-
     checkConnection();
     const interval = setInterval(checkConnection, 1000);
     return () => clearInterval(interval);
   }, []);
-
   const handleReconnect = () => {
     setIsConnecting(true);
     wsService.disconnect();
     rpc2Client.reconnect();
     wsService.connect();
   };
-
   if (isConnecting) {
     return (
       <button
@@ -64,7 +54,6 @@ export function WebSocketStatus() {
       </button>
     );
   }
-
   if (isConnected) {
     return (
       <div className="flex items-center gap-1.5 text-success font-mono text-inherit leading-none" role="status" aria-live="polite">
@@ -76,10 +65,6 @@ export function WebSocketStatus() {
       </div>
     );
   }
-
-  // Disconnected — show OFFLINE + a "stale data, last seen X ago" hint
-  // when we have a cached snapshot to fall back on. Tooltip carries the
-  // full timestamp so the relative label can stay terse.
   const stale = formatStaleness(lastUpdated);
   return (
     <div className="flex items-center gap-2 font-mono text-inherit leading-none">

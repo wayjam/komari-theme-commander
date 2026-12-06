@@ -6,7 +6,6 @@ export function useSiteMeta() {
   const [siteDescription, setSiteDescription] = useState('');
   const [version, setVersion] = useState('');
   const [customBody, setCustomBody] = useState<string>('');
-
   useEffect(() => {
     const init = async () => {
       try {
@@ -18,12 +17,9 @@ export function useSiteMeta() {
         if (publicSettings?.description) setSiteDescription(publicSettings.description as string);
         if (publicSettings?.custom_body) setCustomBody(publicSettings.custom_body as string);
         if (versionInfo?.version) setVersion(versionInfo.version);
-      } catch {
-        /* keep defaults when public API is unreachable */
-      }
+      } catch { /* ignore */ }
     };
     init();
   }, []);
-
   return { siteName, siteDescription, version, customBody };
 }

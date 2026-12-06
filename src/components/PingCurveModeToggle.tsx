@@ -4,7 +4,6 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip
 import { cn } from '@/lib/utils';
 
 export type PingCurveMode = 'raw' | 'smooth';
-
 interface PingCurveModeToggleProps {
   value: PingCurveMode;
   onChange: (value: PingCurveMode) => void;
@@ -13,7 +12,6 @@ interface PingCurveModeToggleProps {
 }
 
 const OPTIONS: PingCurveMode[] = ['raw', 'smooth'];
-
 export function PingCurveModeToggle({
   value,
   onChange,
@@ -21,12 +19,10 @@ export function PingCurveModeToggle({
   showHint = true,
 }: PingCurveModeToggleProps) {
   const { t } = useTranslation();
-
   const labelKey: Record<PingCurveMode, string> = {
     raw: 'chart.raw',
     smooth: 'chart.smooth',
   };
-
   return (
     <div className={cn('flex items-center gap-1.5 shrink-0', className)}>
       <div

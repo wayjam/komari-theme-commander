@@ -5,7 +5,6 @@ import { cn } from '@/lib/utils';
 import type { ChartTimeRangeOption } from '@/lib/chart-time-ranges';
 
 type TimeRangeId = ChartTimeRangeOption<number | 'realtime'>['id'];
-
 interface ChartTimeRangeBarProps<T extends TimeRangeId> {
   value: T;
   onChange: (value: T) => void;
@@ -36,12 +35,10 @@ export function ChartTimeRangeBar<T extends TimeRangeId>({
   className,
 }: ChartTimeRangeBarProps<T>) {
   const { t } = useTranslation();
-
   const labeledOptions = useMemo(
     () => options.map(opt => ({ ...opt, label: formatOptionLabel(t, opt) })),
     [options, t],
   );
-
   return (
     <div
       className={cn(

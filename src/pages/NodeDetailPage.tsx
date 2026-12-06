@@ -31,16 +31,13 @@ export function NodeDetailPage() {
     appConfig.recordPreserveTime,
   );
   const [refreshKey, setRefreshKey] = useState(0);
-
   const loadTimeRangeOptions = useMemo(
     () => buildLoadChartTimeRanges(appConfig.recordPreserveTime),
     [appConfig.recordPreserveTime],
   );
-
   const handleRefresh = useCallback(() => {
     setRefreshKey(k => k + 1);
   }, []);
-
   useEffect(() => {
     if (node) {
       setNodeName(node.name);
@@ -51,7 +48,6 @@ export function NodeDetailPage() {
       });
     }
   }, [uuid, node]);
-
   const displayName = uuid ? maskName(uuid, nodeName) : nodeName;
   const isOnline = node?.status === 'online';
   const lastReport = node?.lastSeenAt ?? node?.stats?.updated_at;
@@ -67,7 +63,6 @@ export function NodeDetailPage() {
   ) => {
     const ip = value?.trim();
     if (!ip) return null;
-
     const chip = (
       <span className={cn(
         'text-xxs font-mono font-bold px-1.5 py-0.5 rounded cursor-default shrink-0',
@@ -76,9 +71,7 @@ export function NodeDetailPage() {
         {label}
       </span>
     );
-
     if (!appConfig.isLoggedIn) return chip;
-
     return (
       <Tooltip>
         <TooltipTrigger asChild>
@@ -90,9 +83,7 @@ export function NodeDetailPage() {
       </Tooltip>
     );
   };
-
   if (!uuid) return null;
-
   return (
     <div className="space-y-5 sm:space-y-6">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -152,16 +143,13 @@ export function NodeDetailPage() {
           {renderIpChip('IPv6', node?.ipv6, 'bg-chart-6/15 text-chart-6 ring-1 ring-chart-6/25')}
         </div>
       </div>
-
       {node && <NodeInfoPanel node={node} />}
-
       <ChartTimeRangeBar
         value={timeRange}
         onChange={setTimeRange}
         onRefresh={handleRefresh}
         options={loadTimeRangeOptions}
       />
-
       <Suspense fallback={<ChartsRouteFallback />}>
         <NodeCharts
           nodeUuid={uuid}

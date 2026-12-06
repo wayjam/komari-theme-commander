@@ -6,9 +6,7 @@ import { Sun, Moon, Cloud, Check, ChevronDown } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from './ui/tooltip';
 import { cn } from '@/lib/utils';
 
-/** The cycle order only contains the three visual themes — "auto" is backend config only */
 const themeOrder: VisualTheme[] = ['lumina', 'deepspace', 'clean'];
-
 const themeIcons: Record<VisualTheme, typeof Sun> = {
   lumina: Sun,
   deepspace: Moon,
@@ -19,33 +17,22 @@ const menuItemClass = cn(
   'w-full flex min-h-9 items-center gap-2.5 px-3 py-2 sm:py-1.5 rounded-md text-left transition-colors cursor-pointer',
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-popover',
 );
-
-/**
- * Split button: primary action cycles to the next theme (toggle),
- * trailing chevron opens an explicit dropdown for direct selection.
- */
 export function ThemeSwitcher() {
   const { t } = useTranslation();
   const { resolvedTheme, setTheme } = useTheme();
   const reduceMotion = useReducedMotion();
   const menuId = useId();
-
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-
-  // Cycle is based on the resolved (actually displayed) theme
   const currentIndex = themeOrder.indexOf(resolvedTheme);
   const nextTheme = themeOrder[(currentIndex + 1) % themeOrder.length];
-
   const Icon = themeIcons[resolvedTheme];
   const NextIcon = themeIcons[nextTheme];
   const label = t(`theme.${resolvedTheme}` as const);
   const nextLabel = t(`theme.${nextTheme}` as const);
-
   const cycleTheme = useCallback(() => {
     setTheme(nextTheme);
   }, [nextTheme, setTheme]);
-
   useEffect(() => {
     if (!dropdownOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
@@ -63,7 +50,6 @@ export function ThemeSwitcher() {
       document.removeEventListener('keydown', handleKey);
     };
   }, [dropdownOpen]);
-
   const iconMotion = reduceMotion
     ? { initial: false, animate: { rotate: 0, opacity: 1 }, exit: { opacity: 1 } }
     : {
@@ -71,7 +57,6 @@ export function ThemeSwitcher() {
         animate: { rotate: 0, opacity: 1 },
         exit: { rotate: 90, opacity: 0 },
       };
-
   return (
     <div ref={containerRef} className="relative inline-flex items-stretch">
       {/* === Primary action: cycle to next theme === */}
@@ -119,13 +104,11 @@ export function ThemeSwitcher() {
           </div>
         </TooltipContent>
       </Tooltip>
-
       {/* === Hairline divider between halves === */}
       <span
         aria-hidden
         className="self-stretch w-px bg-border/60 my-1 pointer-events-none"
       />
-
       {/* === Secondary action: open dropdown for direct selection === */}
       <Tooltip>
         <TooltipTrigger asChild>
@@ -158,7 +141,6 @@ export function ThemeSwitcher() {
           {t('theme.title')}
         </TooltipContent>
       </Tooltip>
-
       {/* === Dropdown menu === */}
       <AnimatePresence>
         {dropdownOpen && (

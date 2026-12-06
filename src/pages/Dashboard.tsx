@@ -12,7 +12,6 @@ export function Dashboard() {
   const [chartModal, setChartModal] = useState<{ uuid: string; name: string } | null>(null);
   const navigate = useNavigate();
   const { nodes, loading, refreshNodes, hubNodeUuid } = useNodesContext();
-
   const handleViewCharts = useCallback((uuid: string, name: string) => {
     if (viewMode === 'globe') {
       setChartModal({ uuid, name });
@@ -20,9 +19,7 @@ export function Dashboard() {
       navigate(`/node/${uuid}`);
     }
   }, [viewMode, navigate]);
-
   const viewTransition = reduceMotion ? { duration: 0 } : { duration: 0.2, ease: [0.25, 1, 0.5, 1] as const };
-
   return (
     <>
       <Suspense fallback={<ViewLoadingFallback />}>
@@ -63,7 +60,6 @@ export function Dashboard() {
           </motion.div>
         </AnimatePresence>
       </Suspense>
-
       {chartModal && (
         <Suspense fallback={null}>
           <ChartModal

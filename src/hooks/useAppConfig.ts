@@ -6,26 +6,13 @@ export interface ThemeConfig {
   default_view: 'globe' | 'grid' | 'table' | 'uptime';
   enable_globe: boolean;
   enable_uptime: boolean;
-  /** Fleet asset / billing statistics panel in grid & table views. */
   enable_asset_stats: boolean;
   default_theme: 'lumina' | 'deepspace' | 'clean' | 'auto';
   custom_footer: string;
   enable_privacy_mode: boolean;
-  /** Name of the central hub node for globe-view arcs. Always the original
-   *  (pre-privacy-mask) node name — the matching is done before names are
-   *  replaced. Empty string disables arcs. */
   globe_hub_node: string;
-  /** Default globe rotation behaviour. `dynamic` auto-rotates on load;
-   *  `static` stays still until the viewer starts rotation via the on-page
-   *  control (manual drag always works regardless). */
   globe_mode: 'dynamic' | 'static';
-  /** When true, viewers with `prefers-reduced-motion: reduce` see a static
-   *  globe (auto-rotation disabled, manual drag still works). When false
-   *  (default), the globe always auto-rotates regardless of the visitor's
-   *  system motion preference. */
   globe_respect_reduced_motion: boolean;
-  /** Globe marker presentation tier. See `globe_marker_style` in
-   *  komari-theme.json. */
   globe_marker_style: 'rich' | 'calm' | 'lite';
 }
 
@@ -62,7 +49,6 @@ const defaultConfig: AppConfig = {
 };
 
 const AppConfigContext = createContext<AppConfig>(defaultConfig);
-
 export function useAppConfig() {
   return useContext(AppConfigContext);
 }
@@ -89,37 +75,22 @@ const LOAD_METRIC_KEYS = new Set([
   'connections.tcp',
   'connections.udp',
 ]);
-
 const PING_METRIC_KEYS = new Set(['ping.latency_ms', 'ping.loss']);
-
-/**
- * Return a safe shared chart window for a group of metric definitions.
- * A shared selector must not advertise a range longer than the shortest
- * retained metric rendered by that selector.
- */
 function getMetricRetentionHours(
   definitions: MetricDefinition[] | null | undefined,
   metricKeys: Set<string>,
 ): number | undefined {
   if (!definitions?.length) return undefined;
-
   const relevant = definitions
     .filter(definition => metricKeys.has(definition.name))
     .map(definition => definition.retention_days)
     .filter(value => Number.isFinite(value) && value >= 0);
   if (!relevant.length) return undefined;
-
-  // A disabled metric has no usable history, but other panels may still have
-  // data. Use the shortest positive policy for the shared selector.
   const positive = relevant.filter(value => value > 0);
   if (!positive.length) return 0;
   return Math.min(...positive) * 24;
 }
 
-/**
- * Prefer v1.4.3 per-metric policies, with the legacy public settings as a
- * fallback for older servers or when metric definitions are unavailable.
- */
 export function parseHistoryRetentionFromPublicSettings(
   publicSettings: Record<string, unknown> | null,
   metricDefinitions?: MetricDefinition[] | null,
@@ -128,7 +99,6 @@ export function parseHistoryRetentionFromPublicSettings(
   const metricRetentionHours = metricRetentionDays ? metricRetentionDays * 24 : undefined;
   const loadMetricRetentionHours = getMetricRetentionHours(metricDefinitions, LOAD_METRIC_KEYS);
   const pingMetricRetentionHours = getMetricRetentionHours(metricDefinitions, PING_METRIC_KEYS);
-
   return {
     recordPreserveTime: loadMetricRetentionHours
       ?? metricRetentionHours
@@ -141,13 +111,11 @@ export function parseHistoryRetentionFromPublicSettings(
   };
 }
 
-/** Parse managed theme settings from `common:getPublicInfo` payload. */
 export function parseThemeConfigFromPublicSettings(
   publicSettings: Record<string, unknown> | null,
 ): ThemeConfig {
   const tc: ThemeConfig = { ...defaultThemeConfig };
   if (!publicSettings) return tc;
-
   let themeSettings: Record<string, unknown> = {};
   const rawTs = publicSettings.theme_settings;
   if (rawTs && typeof rawTs === 'object' && !Array.isArray(rawTs)) {
@@ -158,13 +126,10 @@ export function parseThemeConfigFromPublicSettings(
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
         themeSettings = parsed as Record<string, unknown>;
       }
-    } catch {
-      // ignore — fall back to flat keys
-    }
+    } catch { /* ignore */ }
   }
   const pick = (key: string): unknown =>
     themeSettings[key] !== undefined ? themeSettings[key] : publicSettings[key];
-
   const dv = pick('default_view');
   if (typeof dv === 'string' && ['globe', 'grid', 'table', 'uptime'].includes(dv)) {
     tc.default_view = dv as ThemeConfig['default_view'];
@@ -205,8 +170,6 @@ export function parseThemeConfigFromPublicSettings(
   if (typeof gms === 'string' && ['rich', 'calm', 'lite'].includes(gms)) {
     tc.globe_marker_style = gms as ThemeConfig['globe_marker_style'];
   }
-
-  // Fallback: if default_view references a disabled view, pick first available
   if ((tc.default_view === 'globe' && !tc.enable_globe) ||
       (tc.default_view === 'uptime' && !tc.enable_uptime)) {
     const fallbackOrder: ThemeConfig['default_view'][] = ['grid', 'table', 'globe', 'uptime'];
@@ -216,13 +179,11 @@ export function parseThemeConfigFromPublicSettings(
       return true; // grid & table always enabled
     }) ?? 'grid';
   }
-
   return tc;
 }
 
 export function AppConfigProvider({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState<AppConfig>(defaultConfig);
-
   const applyPublicSettings = useCallback((
     publicSettings: Record<string, unknown> | null,
     metricDefinitions: MetricDefinition[] | null = null,
@@ -238,7 +199,6 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
       loaded: true,
     }));
   }, []);
-
   const refreshThemeConfig = useCallback(async () => {
     const [publicSettings, metricDefinitions] = await Promise.all([
       apiService.getPublicSettings().catch(() => null),
@@ -247,7 +207,6 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
     if (!publicSettings) return;
     applyPublicSettings(publicSettings, metricDefinitions);
   }, [applyPublicSettings]);
-
   useEffect(() => {
     const init = async () => {
       try {
@@ -267,10 +226,6 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
     };
     init();
   }, [applyPublicSettings]);
-
-  /* Re-fetch theme settings when the tab becomes visible again so admin
-   * panel changes (globe_marker_style, globe_mode, etc.) apply without a
-   * hard reload. */
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
@@ -280,8 +235,6 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [refreshThemeConfig]);
-
   const value = useMemo(() => config, [config]);
-
   return createElement(AppConfigContext.Provider, { value }, children);
 }

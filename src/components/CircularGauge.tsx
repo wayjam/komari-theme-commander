@@ -2,7 +2,6 @@ import { cn } from '@/lib/utils';
 
 type GaugeChannel = 'cpu' | 'ram' | 'disk' | 'traffic' | 'load';
 type GaugeStatus = 'normal' | 'warning' | 'critical';
-
 interface CircularGaugeProps {
   label: string;
   value: number;
@@ -11,11 +10,6 @@ interface CircularGaugeProps {
   detail?: string;
   subDetail?: string;
   size?: number;
-  /**
-   * Per-channel hue (cpu=chart-1, ram=chart-2, disk=chart-3, traffic=chart-4, load=chart-5).
-   * Only applied when status is "normal" — warning/critical always override (semantic > channel).
-   * Falls back to `--primary` when omitted, preserving legacy callers.
-   */
   channel?: GaugeChannel;
 }
 
@@ -42,8 +36,6 @@ export function CircularGauge({
   const circumference = 2 * Math.PI * radius;
   const clampedValue = Math.min(Math.max(value, 0), 100);
   const offset = circumference - (clampedValue / 100) * circumference;
-
-  // Status > channel > primary fallback
   const colorVar =
     status === 'critical'
       ? 'var(--destructive)'
@@ -52,21 +44,18 @@ export function CircularGauge({
         : channel
           ? CHANNEL_VAR[channel]
           : 'var(--primary)';
-
   const textColorClass =
     status === 'critical'
       ? 'text-destructive'
       : status === 'warning'
         ? 'text-warning'
         : '';
-
   const glowClass =
     status === 'critical'
       ? 'circular-gauge-glow-critical'
       : status === 'warning'
         ? 'circular-gauge-glow-warning'
         : 'circular-gauge-glow-normal';
-
   return (
     <div
       className="flex flex-col items-center gap-1.5 p-3 sm:p-4"

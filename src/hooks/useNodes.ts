@@ -2,16 +2,6 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { apiService, wsService, type PingStat } from '../services/api';
 import type { NodeWithStatus, NodeStats, WsMessage } from '../services/api';
 
-/**
- * Compare a stored, normalised `NodeStats` to the *raw* stats payload coming
- * off the wire. Designed to short-circuit the WS hot loop: if every value
- * the UI actually reads is unchanged, we keep the previous node reference,
- * which lets `React.memo` on NodeCard / NodeTable rows bail out cleanly.
- *
- * `prev` is normalised (no missing fields), `raw` is whatever the server
- * sent — fall back to 0 / '' so the comparison mirrors the normalisation
- * logic in the caller exactly.
- */
 function pingStatsEqual(
   prev?: Record<string, PingStat>,
   next?: Record<string, PingStat>,
@@ -60,10 +50,6 @@ function rawStatsEqual(
   );
 }
 
-/** Keep the UI model's live snapshot normalised in one place. Offline nodes
- * deliberately do not receive this value as `stats`; their previous snapshot
- * is retained separately as `lastStats` so it can never be mistaken for live
- * telemetry. */
 function normalizeLiveStats(rawStats: NodeStats | undefined): NodeStats | undefined {
   if (!rawStats) return undefined;
   return {
@@ -96,17 +82,11 @@ export function useNodes() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const nodesRef = useRef<NodeWithStatus[]>([]);
-
-  // Fetch node list
   const fetchNodes = useCallback(async () => {
     setLoading(true);
     setError(null);
-    
     try {
       const nodeData = await apiService.getNodes();
-
-      // Preserve the live snapshot while refreshing static node metadata. This
-      // avoids throwing away the last-known state before the next WS tick.
       const previousByUuid = new Map(nodesRef.current.map(node => [node.uuid, node]));
       const nodesWithStatus: NodeWithStatus[] = nodeData.map(node => {
         const previous = previousByUuid.get(node.uuid);
@@ -120,7 +100,6 @@ export function useNodes() {
           lastSeenAt: previous?.lastSeenAt ?? lastStats?.updated_at,
         };
       });
-      
       nodesRef.current = nodesWithStatus;
       setNodes(nodesWithStatus);
     } catch (err) {
@@ -129,25 +108,17 @@ export function useNodes() {
       setLoading(false);
     }
   }, []);
-
-  // Refresh node data
   const refreshNodes = useCallback(async () => {
     await fetchNodes();
   }, [fetchNodes]);
-
-  // Fetch node data on initialization
   useEffect(() => {
     fetchNodes();
   }, [fetchNodes]);
-
-  // Subset status polling to known nodes once the list is loaded
   useEffect(() => {
     if (nodes.length > 0) {
       wsService.setPollUuids(nodes.map(node => node.uuid));
     }
   }, [nodes]);
-
-  // Set up WebSocket listener
   useEffect(() => {
     const handleWebSocketData = (data: WsMessage) => {
       if (data.online && data.data) {
@@ -158,23 +129,15 @@ export function useNodes() {
           const isOnline = onlineSet.has(node.uuid);
           const newStatus: 'online' | 'offline' = isOnline ? 'online' : 'offline';
           const rawStats = data.data[node.uuid];
-
-          // Fast path: when both status and the raw stats payload are
-          // equivalent to what we already hold, return the previous node
-          // reference unchanged. This is the hot loop for every WS tick, so
-          // skipping the spread + new-object allocation here is what makes
-          // memoised NodeCards actually bail out of re-render.
           if (node.status === newStatus && rawStatsEqual(node.stats, rawStats)) {
             return node;
           }
-
           const newStats = normalizeLiveStats(rawStats);
           const previousLastStats = node.lastStats ?? (node.status === 'online' ? node.stats : undefined);
           const nextLastStats = isOnline && newStats ? newStats : previousLastStats;
           const nextLastSeenAt = isOnline && newStats
             ? newStats.updated_at
             : node.lastSeenAt ?? previousLastStats?.updated_at;
-
           changed = true;
           return {
             ...node,
@@ -184,41 +147,23 @@ export function useNodes() {
             lastSeenAt: nextLastSeenAt,
           };
         });
-
         if (changed) {
           nodesRef.current = nextNodes;
           setNodes(nextNodes);
         }
       }
     };
-
-    // Subscribe to WebSocket data
     const unsubscribe = wsService.subscribe(handleWebSocketData);
-    
-    // Connect WebSocket
     wsService.connect();
-
-    // Set up timer to request data every 2 seconds.
-    //
-    // Skip the request when the page is hidden — the user can't see anything
-    // anyway, and on tabs left open in the background this single change
-    // takes the network/CPU floor of this hook close to zero. The next
-    // visible tick will resync state because the WebSocket is still
-    // connected and the next `send('get')` will deliver fresh stats.
     const intervalId = setInterval(() => {
       if (document.hidden) return;
       wsService.send('get');
     }, 2000);
-
-    // Cleanup function
     return () => {
       clearInterval(intervalId);
       unsubscribe();
-      // Don't disconnect WebSocket here, as other components may also need it
     };
   }, []);
-
-  // Get details for a specific node
   const getNodeDetails = useCallback(async (uuid: string) => {
     try {
       const [recentStats, loadHistory, pingHistory] = await Promise.all([
@@ -226,7 +171,6 @@ export function useNodes() {
         apiService.getLoadHistory(uuid, 24),
         apiService.getPingHistory(uuid, 24)
       ]);
-
       return {
         recentStats,
         loadHistory,
@@ -237,27 +181,18 @@ export function useNodes() {
       return null;
     }
   }, []);
-
-  // Get nodes by group
   const getNodesByGroup = useCallback((group: string) => {
     return nodes.filter(node => node.group === group);
   }, [nodes]);
-
-  // Get all groups
   const getGroups = useCallback(() => {
     return Array.from(new Set(nodes.map(node => node.group).filter(Boolean)));
   }, [nodes]);
-
-  // Get online node count
   const getOnlineCount = useCallback(() => {
     return nodes.filter(node => node.status === 'online').length;
   }, [nodes]);
-
-  // Get offline node count
   const getOfflineCount = useCallback(() => {
     return nodes.filter(node => node.status === 'offline').length;
   }, [nodes]);
-
   return {
     nodes,
     loading,

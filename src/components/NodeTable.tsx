@@ -18,14 +18,13 @@ import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { SystemIcon } from '@/lib/systemIcon';
 import type { NodeWithStatus } from '@/services/api';
 import { useRecentStats } from '@/hooks/useRecentStats';
-import { formatSpeed, formatUptime, formatBytes, getUsageStatus, calcTrafficUsage, formatTrafficType, getExpiryStatus, formatExpiry, cn } from '@/lib/utils';
+import { formatSpeed, formatUptime, formatBytes, getUsageStatus, calcTrafficUsage, formatTrafficType, getExpiryStatus, formatExpiry, cn , formatDateTime } from '@/lib/utils';
 import type { TrafficLimitType } from '@/lib/utils';
 import { Tooltip, TooltipTrigger, TooltipContent } from './ui/tooltip';
 import { RegionFlag } from './RegionFlag';
 import { TagPill } from './TagPill';
 import { OfflineNodeState, OfflineTableCell } from './OfflineNodeState';
 import { parseTagList } from '@/lib/parseTags';
-import dayjs from 'dayjs';
 
 interface NodeTableProps {
   nodes: NodeWithStatus[];
@@ -33,7 +32,6 @@ interface NodeTableProps {
 
 type GaugeChannel = 'cpu' | 'ram' | 'disk' | 'traffic';
 type GaugeStatus = 'normal' | 'warning' | 'critical';
-
 const textByStatus: Record<string, string> = {
   critical: 'text-destructive',
   warning: 'text-warning',
@@ -43,7 +41,6 @@ const textByStatus: Record<string, string> = {
 function UsageCell({ value, status, channel, sparkline, sub }: { value: number; status: GaugeStatus; channel: GaugeChannel; sparkline?: number[] | null; sub?: React.ReactNode }) {
   const pct = Math.min(Math.max(value, 0), 100);
   const textColor = status === 'critical' ? 'text-destructive' : status === 'warning' ? 'text-warning' : '';
-  
   return (
     <div className="hud-gauge w-full min-w-22" data-channel={channel} data-status={status}>
       <div className="flex items-baseline justify-between gap-2 mb-1">
@@ -85,7 +82,6 @@ function UsageCell({ value, status, channel, sparkline, sub }: { value: number; 
 function NetworkCell({ node, t }: { node: NodeWithStatus; t: (k: string, p?: Record<string, unknown>) => string }) {
   const stats = node.status === 'online' ? node.stats : undefined;
   if (!stats) return <span className="text-sm font-metric text-muted-foreground/30">—</span>;
-
   const hasTraffic = !!(node.traffic_limit && node.traffic_limit > 0 && node.traffic_limit_type && node.traffic_limit_type !== 'no_limit');
   const trafficUsed = hasTraffic
     ? calcTrafficUsage(stats.network.totalUp, stats.network.totalDown, node.traffic_limit_type as TrafficLimitType)
@@ -98,7 +94,6 @@ function NetworkCell({ node, t }: { node: NodeWithStatus; t: (k: string, p?: Rec
     : trafficStatus === 'warning'
       ? 'text-warning'
       : 'text-muted-foreground/70';
-
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -117,7 +112,6 @@ function NetworkCell({ node, t }: { node: NodeWithStatus; t: (k: string, p?: Rec
               </span>
             </div>
           </div>
-
           {hasTraffic ? (
             <div className="min-w-0 space-y-1 border-t border-border/20 pt-1.5">
               <div className="flex min-w-0 items-baseline justify-between gap-2 leading-none mb-1">
@@ -176,7 +170,6 @@ function NetworkCell({ node, t }: { node: NodeWithStatus; t: (k: string, p?: Rec
 }
 
 const columnHelper = createColumnHelper<NodeWithStatus>();
-
 function SortIcon({ sorted }: { sorted: false | 'asc' | 'desc' }) {
   if (!sorted) return <ArrowUpDown className="h-3 w-3 opacity-30" />;
   if (sorted === 'asc') return <ArrowUp className="h-3 w-3 text-primary" />;
@@ -200,7 +193,6 @@ const DesktopRow = memo(function DesktopRow({ row, isLast }: DesktopRowProps) {
     (stats.ram.used / stats.ram.total > 0.85) ||
     (stats.disk.used / stats.disk.total > 0.9)
   );
-
   return (
     <tr
       className={cn(
@@ -213,7 +205,6 @@ const DesktopRow = memo(function DesktopRow({ row, isLast }: DesktopRowProps) {
     >
       {isOnline ? row.getVisibleCells().map((cell, cellIdx) => {
         const isGroupStart = ['cpu', 'network', 'uptime'].includes(cell.column.id);
-
         return (
           <td
             key={cell.id}
@@ -240,7 +231,6 @@ const DesktopRow = memo(function DesktopRow({ row, isLast }: DesktopRowProps) {
       }) : row.getVisibleCells().map((cell, cellIdx) => {
         const isGroupStart = ['cpu', 'network', 'uptime'].includes(cell.column.id);
         const isMetricColumn = ['cpu', 'ram', 'disk', 'load', 'network', 'uptime'].includes(cell.column.id);
-
         return (
           <td
             key={cell.id}
@@ -267,7 +257,6 @@ const DesktopRow = memo(function DesktopRow({ row, isLast }: DesktopRowProps) {
   prev.isLast === next.isLast &&
   prev.row.getVisibleCells().length === next.row.getVisibleCells().length,
 );
-
 interface MobileRowProps {
   node: NodeWithStatus;
   isLast: boolean;
@@ -282,17 +271,14 @@ const MobileRow = memo(function MobileRow({ node, isLast, onOpen, t, isLoggedIn 
   const cpuUsage = stats?.cpu?.usage ?? 0;
   const ramUsage = stats ? (stats.ram.used / stats.ram.total) * 100 : 0;
   const diskUsage = stats ? (stats.disk.used / stats.disk.total) * 100 : 0;
-  
   const cpuStatus = getUsageStatus(cpuUsage, { warning: 60, critical: 80 }) as GaugeStatus;
   const ramStatus = getUsageStatus(ramUsage, { warning: 70, critical: 85 }) as GaugeStatus;
   const diskStatus = getUsageStatus(diskUsage, { warning: 75, critical: 90 }) as GaugeStatus;
-
   const cores = node.cpu_cores || 1;
   const loadRatio = stats ? stats.load.load1 / cores : 0;
   const loadStatus = loadRatio >= 1.5 ? 'critical' : loadRatio >= 1 ? 'warning' : 'normal';
   const expiryStatus = getExpiryStatus(node.expired_at);
   const tagList = parseTagList(node.tags).sort((a, b) => (a.color ? 0 : 1) - (b.color ? 0 : 1));
-
   return (
     <div
       className={cn(
@@ -360,13 +346,13 @@ const MobileRow = memo(function MobileRow({ node, isLast, onOpen, t, isLoggedIn 
                 <TooltipContent side="bottom" className="whitespace-pre-line text-xs font-mono">
                   {isLoggedIn
                     ? t('label.expiryTooltipDetail', {
-                        date: dayjs(node.expired_at).format('YYYY-MM-DD HH:mm'),
+                        date: formatDateTime(node.expired_at),
                         cycle: node.billing_cycle ?? '-',
                         renewal: node.auto_renewal ? t('label.yes') : t('label.no'),
                         price: node.price === -1 ? t('label.free') : node.price === 0 ? t('label.notSet') : `${node.currency}${node.price}`,
                       })
                     : t('label.expiryTooltip', {
-                        date: dayjs(node.expired_at).format('YYYY-MM-DD HH:mm'),
+                        date: formatDateTime(node.expired_at),
                       })
                   }
                 </TooltipContent>
@@ -411,7 +397,6 @@ const MobileRow = memo(function MobileRow({ node, isLast, onOpen, t, isLoggedIn 
   prev.t === next.t &&
   prev.isLoggedIn === next.isLoggedIn,
 );
-
 export function NodeTable({ nodes }: NodeTableProps) {
   const { t } = useTranslation();
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -422,13 +407,11 @@ export function NodeTable({ nodes }: NodeTableProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const [scrollMargin, setScrollMargin] = useState(0);
   const isCompactLayout = useIsMobile(1024);
-
   const updateScrollMargin = useCallback(() => {
     if (!bodyRef.current) return;
     const nextScrollMargin = bodyRef.current.getBoundingClientRect().top + window.scrollY;
     setScrollMargin(prev => (prev === nextScrollMargin ? prev : nextScrollMargin));
   }, []);
-
   useEffect(() => {
     updateScrollMargin();
     const observer = new ResizeObserver(updateScrollMargin);
@@ -439,7 +422,6 @@ export function NodeTable({ nodes }: NodeTableProps) {
       window.removeEventListener('resize', updateScrollMargin);
     };
   }, [updateScrollMargin]);
-
   const columns = useMemo(() => [
     columnHelper.accessor('status', {
       header: () => (
@@ -479,7 +461,6 @@ export function NodeTable({ nodes }: NodeTableProps) {
         );
       },
     }),
-
     columnHelper.accessor('name', {
       header: t('table.node'),
       size: 280,
@@ -492,7 +473,6 @@ export function NodeTable({ nodes }: NodeTableProps) {
           node.os,
           [node.virtualization, node.arch].filter(Boolean).join('/'),
         ].filter(Boolean).join(' · ');
-
         return (
           <div className="min-w-0 space-y-1">
             {/* Row 1: flag · node name */}
@@ -506,7 +486,6 @@ export function NodeTable({ nodes }: NodeTableProps) {
                 {node.name}
               </button>
             </div>
-
             {/* Row 2: group + tags + hidden + expiry */}
             {(node.group || tagList.length > 0 || node.hidden || expiryStatus) && (
               <div className="flex flex-wrap items-center gap-1">
@@ -554,13 +533,13 @@ export function NodeTable({ nodes }: NodeTableProps) {
                     <TooltipContent side="bottom" className="whitespace-pre-line text-xs font-mono">
                       {isLoggedIn
                         ? t('label.expiryTooltipDetail', {
-                            date: dayjs(node.expired_at).format('YYYY-MM-DD HH:mm'),
+                            date: formatDateTime(node.expired_at),
                             cycle: node.billing_cycle ?? '-',
                             renewal: node.auto_renewal ? t('label.yes') : t('label.no'),
                             price: node.price === -1 ? t('label.free') : node.price === 0 ? t('label.notSet') : `${node.currency}${node.price}`,
                           })
                         : t('label.expiryTooltip', {
-                            date: dayjs(node.expired_at).format('YYYY-MM-DD HH:mm'),
+                            date: formatDateTime(node.expired_at),
                           })
                       }
                     </TooltipContent>
@@ -568,7 +547,6 @@ export function NodeTable({ nodes }: NodeTableProps) {
                 )}
               </div>
             )}
-
             {/* Row 3: platform identity. Resource totals live in metric columns. */}
             {platformLine && (
               <div className="min-w-0 space-y-1 text-xs text-muted-foreground/65">
@@ -589,7 +567,6 @@ export function NodeTable({ nodes }: NodeTableProps) {
         );
       },
     }),
-
     columnHelper.accessor(
       row => row.status === 'online' ? row.stats?.cpu?.usage ?? 0 : 0,
       {
@@ -613,7 +590,6 @@ export function NodeTable({ nodes }: NodeTableProps) {
         },
       }
     ),
-
     columnHelper.accessor(
       row => row.status === 'online' && row.stats ? (row.stats.ram.used / row.stats.ram.total) * 100 : 0,
       {
@@ -629,7 +605,6 @@ export function NodeTable({ nodes }: NodeTableProps) {
         },
       }
     ),
-
     columnHelper.accessor(
       row => row.status === 'online' && row.stats ? (row.stats.disk.used / row.stats.disk.total) * 100 : 0,
       {
@@ -645,7 +620,6 @@ export function NodeTable({ nodes }: NodeTableProps) {
         },
       }
     ),
-
     columnHelper.accessor(
       row => row.status === 'online' ? row.stats?.load?.load1 ?? 0 : 0,
       {
@@ -667,7 +641,6 @@ export function NodeTable({ nodes }: NodeTableProps) {
         },
       }
     ),
-
     columnHelper.accessor(
       row => {
         const stats = row.status === 'online' ? row.stats : undefined;
@@ -682,7 +655,6 @@ export function NodeTable({ nodes }: NodeTableProps) {
         cell: ({ row }) => <NetworkCell node={row.original} t={t} />,
       }
     ),
-
     columnHelper.accessor(
       row => row.status === 'online' ? row.stats?.uptime ?? 0 : 0,
       {
@@ -701,9 +673,7 @@ export function NodeTable({ nodes }: NodeTableProps) {
         },
       }
     ),
-
   ], [getCpuSparkline, openNode, t, isLoggedIn]);
-
   const table = useReactTable({
     data: nodes,
     columns,
@@ -713,18 +683,15 @@ export function NodeTable({ nodes }: NodeTableProps) {
     getSortedRowModel: getSortedRowModel(),
   });
   const tableRows = table.getRowModel().rows;
-
   const rowVirtualizer = useWindowVirtualizer({
     count: tableRows.length,
     estimateSize: () => (isCompactLayout ? 150 : 60),
     overscan: isCompactLayout ? 5 : 10,
     scrollMargin,
   });
-
   useEffect(() => {
     rowVirtualizer.measure();
   }, [isCompactLayout, rowVirtualizer]);
-
   const virtualRows = rowVirtualizer.getVirtualItems();
   const firstVirtualRow = virtualRows[0];
   const lastVirtualRow = virtualRows[virtualRows.length - 1];
@@ -732,12 +699,10 @@ export function NodeTable({ nodes }: NodeTableProps) {
   const bottomPadding = lastVirtualRow
     ? Math.max(0, rowVirtualizer.getTotalSize() - (lastVirtualRow.end - scrollMargin))
     : 0;
-
   return (
     <div className="rounded-lg border border-border/45 bg-card/70 overflow-hidden commander-corners commander-corners-soft relative">
       <div className="commander-scanner-effect commander-scanner-soft" />
       <span className="corner-bottom" />
-
       {/* Console Header Decoration */}
       <div className="console-header-decoration flex items-center justify-between px-3 py-1.5 border-b border-border/25 bg-foreground/[0.025] type-hud-label-sm tracking-widest text-muted-foreground/40 relative z-10">
         <div className="flex items-center gap-2">
@@ -749,7 +714,6 @@ export function NodeTable({ nodes }: NodeTableProps) {
           <span>{t('hud.bwidthNominal')}</span>
         </div>
       </div>
-
       <div ref={bodyRef} className="relative z-10">
         {!isCompactLayout ? (
           <div className="overflow-x-auto">
@@ -759,7 +723,6 @@ export function NodeTable({ nodes }: NodeTableProps) {
                   <tr key={headerGroup.id} className="sticky top-0 z-20 border-b border-border/35 bg-card/90">
                     {headerGroup.headers.map((header, hIdx) => {
                       const isGroupStart = ['cpu', 'network', 'uptime'].includes(header.column.id);
-
                       return (
                       <th
                         key={header.id}
