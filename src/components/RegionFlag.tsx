@@ -3,13 +3,6 @@ import { Tooltip, TooltipTrigger, TooltipContent } from './ui/tooltip';
 
 type RegionFlagSize = 'sm' | 'md' | 'lg';
 type RegionFlagTooltipSide = 'top' | 'right' | 'bottom' | 'left';
-
-/**
- * RegionFlag — compact geographic identity badge.
- *
- * Tooltip is enabled by default because most surfaces only show the flag.
- * Set `showTooltip={false}` when the region name is already visible nearby.
- */
 export function RegionFlag({
   region,
   size = 'sm',
@@ -27,14 +20,11 @@ export function RegionFlag({
   const emoji = extractRegionEmoji(region);
   const text = extractRegionText(region);
   const displayName = getRegionDisplayName(region);
-
   const ariaLabel = emoji && displayName ? `${emoji} ${displayName}` : emoji || displayName || region;
   const tooltipLabel = showTooltip ? displayName : '';
-
   const dim = size === 'lg' ? 'h-6 min-w-6' : size === 'md' ? 'h-5 min-w-5' : 'h-4 min-w-4';
   const emojiText = size === 'lg' ? 'text-lg leading-none' : 'text-sm leading-none';
   const fallbackText = size === 'lg' ? 'text-xs' : 'text-xxs';
-
   const chip = (
     <span
       aria-label={ariaLabel}
@@ -56,9 +46,7 @@ export function RegionFlag({
       )}
     </span>
   );
-
   if (!tooltipLabel) return chip;
-
   return (
     <Tooltip>
       <TooltipTrigger asChild>{chip}</TooltipTrigger>

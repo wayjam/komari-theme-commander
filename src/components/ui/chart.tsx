@@ -1,11 +1,8 @@
 import * as React from "react"
 import * as RechartsPrimitive from "recharts"
-
 import { cn } from "../../lib/utils"
 
-// Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = { light: "", dark: ".dark" } as const
-
 export type ChartConfig = {
   [k in string]: {
     label?: React.ReactNode
@@ -21,14 +18,11 @@ type ChartContextProps = {
 }
 
 const ChartContext = React.createContext<ChartContextProps | null>(null)
-
 function useChart() {
   const context = React.useContext(ChartContext)
-
   if (!context) {
     throw new Error("useChart must be used within a <ChartContainer />")
   }
-
   return context
 }
 
@@ -46,7 +40,6 @@ function ChartContainer({
 }) {
   const uniqueId = React.useId()
   const chartId = `chart-${id || uniqueId.replace(/:/g, "")}`
-
   return (
     <ChartContext.Provider value={{ config }}>
       <div
@@ -71,11 +64,9 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   const colorConfig = Object.entries(config).filter(
     ([, config]) => config.theme || config.color
   )
-
   if (!colorConfig.length) {
     return null
   }
-
   return (
     <style
       dangerouslySetInnerHTML={{
@@ -101,7 +92,6 @@ ${colorConfig
 }
 
 const ChartTooltip = RechartsPrimitive.Tooltip
-
 function ChartTooltipContent({
   active,
   payload,
@@ -125,12 +115,10 @@ function ChartTooltipContent({
     labelKey?: string
   }) {
   const { config } = useChart()
-
   const tooltipLabel = React.useMemo(() => {
     if (hideLabel || !payload?.length) {
       return null
     }
-
     const [item] = payload
     const key = `${labelKey || item?.dataKey || item?.name || "value"}`
     const itemConfig = getPayloadConfigFromPayload(config, item, key)
@@ -138,7 +126,6 @@ function ChartTooltipContent({
       !labelKey && typeof label === "string"
         ? config[label as keyof typeof config]?.label || label
         : itemConfig?.label
-
     if (labelFormatter) {
       return (
         <div className={cn("font-medium", labelClassName)}>
@@ -146,11 +133,9 @@ function ChartTooltipContent({
         </div>
       )
     }
-
     if (!value) {
       return null
     }
-
     return <div className={cn("font-medium", labelClassName)}>{value}</div>
   }, [
     label,
@@ -161,13 +146,10 @@ function ChartTooltipContent({
     config,
     labelKey,
   ])
-
   if (!active || !payload?.length) {
     return null
   }
-
   const nestLabel = payload.length === 1 && indicator !== "dot"
-
   return (
     <div
       className={cn(
@@ -181,17 +163,14 @@ function ChartTooltipContent({
           const key = `${nameKey || item.name || item.dataKey || "value"}`
           const itemConfig = getPayloadConfigFromPayload(config, item, key)
           const indicatorColor = color || item.payload.fill || item.color
-
           const seriesLabel =
             itemConfig?.label ??
             item.name ??
             (item.dataKey != null ? String(item.dataKey) : "")
-
           const hasValue =
             item.value !== undefined &&
             item.value !== null &&
             !(typeof item.value === "number" && Number.isNaN(item.value))
-
           const valueNode = formatter
             ? hasValue
               ? formatter(
@@ -207,7 +186,6 @@ function ChartTooltipContent({
                 ? item.value.toLocaleString()
                 : String(item.value)
               : null
-
           return (
             <div
               key={`${String(item.dataKey)}-${index}`}
@@ -267,16 +245,13 @@ function ChartTooltipContent({
 }
 
 const ChartLegend = RechartsPrimitive.Legend
-
 function ChartLegendContent({
   className,
   hideIcon = false,
   payload,
   verticalAlign = "bottom",
   nameKey,
-  /** When set, entries with `true` are dimmed (e.g. toggled-off series). */
   inactiveDataKeys,
-  /** Passed through from `<Legend onClick={...} />` — must be invoked on each row (see Recharts `DefaultLegendContent`). */
   onClick,
 }: React.ComponentProps<"div"> &
   Pick<RechartsPrimitive.LegendProps, "payload" | "verticalAlign" | "onClick"> & {
@@ -285,13 +260,10 @@ function ChartLegendContent({
     inactiveDataKeys?: Record<string, boolean>
   }) {
   const { config } = useChart()
-
   if (!payload?.length) {
     return null
   }
-
   const interactive = inactiveDataKeys != null || typeof onClick === "function"
-
   return (
     <div
       className={cn(
@@ -305,7 +277,6 @@ function ChartLegendContent({
         const itemConfig = getPayloadConfigFromPayload(config, item, key)
         const dk = item.dataKey != null ? String(item.dataKey) : ""
         const isInactive = inactiveDataKeys != null && !!inactiveDataKeys[dk]
-
         return (
           <div
             key={dk || String(item.value)}
@@ -340,7 +311,6 @@ function ChartLegendContent({
   )
 }
 
-// Helper to extract item config from a payload.
 function getPayloadConfigFromPayload(
   config: ChartConfig,
   payload: unknown,
@@ -349,16 +319,13 @@ function getPayloadConfigFromPayload(
   if (typeof payload !== "object" || payload === null) {
     return undefined
   }
-
   const payloadPayload =
     "payload" in payload &&
     typeof payload.payload === "object" &&
     payload.payload !== null
       ? payload.payload
       : undefined
-
   let configLabelKey: string = key
-
   if (
     key in payload &&
     typeof payload[key as keyof typeof payload] === "string"
@@ -373,12 +340,10 @@ function getPayloadConfigFromPayload(
       key as keyof typeof payloadPayload
     ] as string
   }
-
   return configLabelKey in config
     ? config[configLabelKey]
     : config[key as keyof typeof config]
 }
-
 export {
   ChartContainer,
   ChartTooltip,

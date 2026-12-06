@@ -38,18 +38,15 @@ export function NodeCharts({ nodeUuid, timeRange, refreshKey = 0 }: NodeChartsPr
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const isRealtime = timeRange === 'realtime';
-
   const [historicalData, setHistoricalData] = useState<LoadRecord[] | null>(null);
   const [historicalLoading, setHistoricalLoading] = useState(false);
   const [historicalError, setHistoricalError] = useState<string | null>(null);
-
   const {
     records: realtimeRecords,
     loading: realtimeLoading,
     error: realtimeError,
     refresh: refreshRealtime,
   } = useNodeRealtimeLoadRecords(nodeUuid, isRealtime);
-
   const fetchHistorical = useCallback(() => {
     if (!nodeUuid || isRealtime || typeof timeRange !== 'number') return;
     setHistoricalLoading(true);
@@ -70,29 +67,23 @@ export function NodeCharts({ nodeUuid, timeRange, refreshKey = 0 }: NodeChartsPr
         setHistoricalLoading(false);
       });
   }, [nodeUuid, timeRange, isRealtime]);
-
   useEffect(() => {
     if (isRealtime) return;
     fetchHistorical();
   }, [fetchHistorical, isRealtime, refreshKey]);
-
   useEffect(() => {
     if (isRealtime && refreshKey > 0) {
       refreshRealtime();
     }
   }, [isRealtime, refreshKey, refreshRealtime]);
-
   const loading = isRealtime ? realtimeLoading : historicalLoading;
   const error = isRealtime ? realtimeError : historicalError;
   const loadData = isRealtime ? realtimeRecords : historicalData;
-
   const chartData: ChartDataPoint[] = useMemo(() => {
     if (!loadData?.length) return [];
     return transformLoadRecords(loadData);
   }, [loadData]);
-
   const retry = isRealtime ? refreshRealtime : fetchHistorical;
-
   const chartGrid = (
     <div className="grid w-full grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-2">
       <Card className={chartCardClass}>
@@ -112,7 +103,6 @@ export function NodeCharts({ nodeUuid, timeRange, refreshKey = 0 }: NodeChartsPr
           />
         </CardContent>
       </Card>
-
       <Card className={chartCardClass}>
         <CardHeader className="px-4 pt-3 pb-2">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
@@ -124,7 +114,6 @@ export function NodeCharts({ nodeUuid, timeRange, refreshKey = 0 }: NodeChartsPr
           <SystemLoadLineChart chartData={chartData} mode="detail" isMobile={isMobile} containerClassName={chartContainerClass} />
         </CardContent>
       </Card>
-
       <Card className={chartCardClass}>
         <CardHeader className="px-4 pt-3 pb-2">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
@@ -142,7 +131,6 @@ export function NodeCharts({ nodeUuid, timeRange, refreshKey = 0 }: NodeChartsPr
           />
         </CardContent>
       </Card>
-
       <Card className={chartCardClass}>
         <CardHeader className="px-4 pt-3 pb-2">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
@@ -160,7 +148,6 @@ export function NodeCharts({ nodeUuid, timeRange, refreshKey = 0 }: NodeChartsPr
           />
         </CardContent>
       </Card>
-
       <Card className={chartCardClass}>
         <CardHeader className="px-4 pt-3 pb-2">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
@@ -172,7 +159,6 @@ export function NodeCharts({ nodeUuid, timeRange, refreshKey = 0 }: NodeChartsPr
           <ConnectionsLineChart chartData={chartData} mode="detail" isMobile={isMobile} containerClassName={chartContainerClass} />
         </CardContent>
       </Card>
-
       <Card className={chartCardClass}>
         <CardHeader className="px-4 pt-3 pb-2">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
@@ -184,7 +170,6 @@ export function NodeCharts({ nodeUuid, timeRange, refreshKey = 0 }: NodeChartsPr
           <ProcessLineChart chartData={chartData} mode="detail" isMobile={isMobile} containerClassName={chartContainerClass} />
         </CardContent>
       </Card>
-
       <Card className={cn(chartCardClass, 'lg:col-span-2')}>
         <CardHeader className="px-4 pt-3 pb-2">
           <CardTitle className="flex items-center justify-between text-sm font-semibold">
@@ -215,7 +200,6 @@ export function NodeCharts({ nodeUuid, timeRange, refreshKey = 0 }: NodeChartsPr
       </Card>
     </div>
   );
-
   return (
     <div className="w-full overflow-hidden">
       {loading && (
@@ -224,7 +208,6 @@ export function NodeCharts({ nodeUuid, timeRange, refreshKey = 0 }: NodeChartsPr
           <HudSpinner size="lg" />
         </div>
       )}
-
       {error && !loading && (
         <div className="flex h-64 flex-col items-center justify-center gap-3 rounded-lg border border-destructive/40 bg-card/80 backdrop-blur-xl px-4 commander-corners relative overflow-hidden mb-4">
           <span className="corner-bottom" />
@@ -240,7 +223,6 @@ export function NodeCharts({ nodeUuid, timeRange, refreshKey = 0 }: NodeChartsPr
           </button>
         </div>
       )}
-
       {!loading && !error && chartGrid}
     </div>
   );

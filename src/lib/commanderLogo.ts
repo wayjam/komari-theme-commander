@@ -1,5 +1,4 @@
 export type CommanderLogoTheme = 'lumina' | 'deepspace' | 'clean';
-
 const palettes: Record<CommanderLogoTheme, {
   plateStart: string;
   plateEnd: string;
@@ -66,9 +65,7 @@ export function getCommanderLogoSvg(theme: CommanderLogoTheme): string {
       </feMerge>
     </filter>
   </defs>
-
   <rect width="512" height="512" rx="96" fill="url(#plate)"/>
-
   <g transform="translate(256 256)" filter="url(#soft-glow)">
     <circle r="216" fill="${p.globeFill}" stroke="${p.primary}" stroke-width="20"/>
     <path d="M0 0 L180 -112 A216 216 0 0 1 188 80 Z" fill="url(#sweep)"/>

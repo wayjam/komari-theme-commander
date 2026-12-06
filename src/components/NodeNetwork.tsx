@@ -56,7 +56,6 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
   const [nodeName, setNodeName] = useState(propName || '');
   const { recordPreserveTime, pingRecordPreserveTime, isLoggedIn } = useAppConfig();
   const { maskName } = usePrivacyMode();
-
   const [loadTimeRange, setLoadTimeRange] = useAdaptiveLoadTimeRange(
     propNode ? propNode.status === 'online' : undefined,
     recordPreserveTime,
@@ -67,7 +66,6 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
   const [loadRefreshKey, setLoadRefreshKey] = useState(0);
   const [pingRefreshKey, setPingRefreshKey] = useState(0);
   const isLoadRealtime = loadTimeRange === 'realtime';
-
   const [historicalLoadData, setHistoricalLoadData] = useState<LoadRecord[] | null>(null);
   const [historicalLoadLoading, setHistoricalLoadLoading] = useState(false);
   const [historicalLoadError, setHistoricalLoadError] = useState<string | null>(null);
@@ -79,33 +77,22 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
   const [latencyCollapsed, setLatencyCollapsed] = useState(false);
   const [expandedTasks, setExpandedTasks] = useState<Set<number>>(new Set());
   const isMobile = useIsMobile();
-
-  // Accept node data from parent context if available
   const isOnline = propNode?.status === 'online';
   const stats = isOnline ? propNode?.stats : undefined;
-
-  // ──────────────────────────────────────────────────────────────
-  // Rolling 60-sample sparkline buffer for realtime up/down speeds.
-  // Stats arrive every ~2s via the parent polling loop, so ~60
-  // samples ≈ last 2 minutes of activity.
-  // ──────────────────────────────────────────────────────────────
   const SPARK_CAP = 60;
   const [upHistory, setUpHistory] = useState<number[]>([]);
   const [downHistory, setDownHistory] = useState<number[]>([]);
   const lastStatsRef = useRef<{ up: number; down: number } | null>(null);
-
   useEffect(() => {
     if (!stats) return;
     const up = stats.network?.up ?? 0;
     const down = stats.network?.down ?? 0;
     const prev = lastStatsRef.current;
-    // Only record when value actually changes (polling may re-emit identical payloads)
     if (prev && prev.up === up && prev.down === down) return;
     lastStatsRef.current = { up, down };
     setUpHistory(h => [...h.slice(-(SPARK_CAP - 1)), up]);
     setDownHistory(h => [...h.slice(-(SPARK_CAP - 1)), down]);
   }, [stats]);
-
   const loadTimeRangeOptions = useMemo(
     () => buildLoadChartTimeRanges(recordPreserveTime),
     [recordPreserveTime],
@@ -114,14 +101,12 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
     () => buildPingChartTimeRanges(pingRecordPreserveTime),
     [pingRecordPreserveTime],
   );
-
   const {
     records: realtimeLoadRecords,
     loading: realtimeLoadLoading,
     error: realtimeLoadError,
     refresh: refreshRealtimeLoad,
   } = useNodeRealtimeLoadRecords(nodeUuid, isLoadRealtime);
-
   useEffect(() => {
     if (!nodeName && nodeUuid) {
       apiService.getNodes().then(nodes => {
@@ -130,7 +115,6 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
       });
     }
   }, [nodeUuid, nodeName, maskName]);
-
   const fetchPingData = useCallback(() => {
     if (!nodeUuid) return;
     setPingLoading(true);
@@ -150,7 +134,6 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
         setPingLoading(false);
       });
   }, [nodeUuid, pingTimeRange]);
-
   const fetchHistoricalLoad = useCallback(() => {
     if (!nodeUuid || isLoadRealtime || typeof loadTimeRange !== 'number') return;
     setHistoricalLoadLoading(true);
@@ -171,29 +154,24 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
         setHistoricalLoadLoading(false);
       });
   }, [nodeUuid, loadTimeRange, isLoadRealtime]);
-
   useEffect(() => { fetchPingData(); }, [fetchPingData, pingRefreshKey]);
   useEffect(() => {
     if (isLoadRealtime) return;
     fetchHistoricalLoad();
   }, [fetchHistoricalLoad, isLoadRealtime, loadRefreshKey]);
-
   useEffect(() => {
     if (isLoadRealtime && loadRefreshKey > 0) {
       refreshRealtimeLoad();
     }
   }, [isLoadRealtime, loadRefreshKey, refreshRealtimeLoad]);
-
   const loadData = isLoadRealtime ? realtimeLoadRecords : historicalLoadData;
   const loadLoading = isLoadRealtime ? realtimeLoadLoading : historicalLoadLoading;
   const loadError = isLoadRealtime ? realtimeLoadError : historicalLoadError;
-
   const chartData = useMemo(() => {
     const data = loadData || [];
     if (!data.length) return [];
     return transformLoadRecords(data);
   }, [loadData]);
-
   const pingChartData = useMemo(() => {
     const data = pingData || [];
     if (!data.length) return [];
@@ -205,15 +183,10 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
     }
     return processed;
   }, [pingData, tasks, pingTimeRange, smooth]);
-
-  // Latency summary — uses backend stats when available, falls back to local calculation
   const latencySummary = useMemo(() => {
     if (!tasks.length) return [];
-
     return tasks.map(task => {
       const key = String(task.id);
-
-      // Use backend-provided stats when available
       if (task.avg !== undefined && task.latest !== undefined) {
         const jitter = task.p99 !== undefined && task.p50 !== undefined
           ? (task.p99 - task.p50) / Math.max(Math.min(task.p50, 50), 10)
@@ -234,8 +207,6 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
           total: task.total ?? null,
         };
       }
-
-      // Fallback: calculate from raw records
       if (!pingData?.length) {
         return {
           id: task.id, name: task.name, current: null, avg: null, min: null, max: null,
@@ -243,14 +214,12 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
           type: task.type ?? null, total: null,
         };
       }
-
       const taskKeys = tasks.map(t => String(t.id));
       const processed = processPingRecords(pingData, tasks, 1);
       const interpolated = interpolatePingNulls(processed, taskKeys);
       const values = interpolated
         .map(d => d[key])
         .filter((v): v is number => v !== null && v !== undefined);
-
       const lastVal = values.length > 0 ? values[values.length - 1] : null;
       const avgVal = values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : null;
       const sorted = [...values].sort((a, b) => a - b);
@@ -258,16 +227,13 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
       const maxVal = sorted.length > 0 ? sorted[sorted.length - 1] : null;
       const p50Val = sorted.length > 0 ? sorted[Math.floor(sorted.length * 0.5)] : null;
       const p99Val = sorted.length > 0 ? sorted[Math.floor(sorted.length * 0.99)] : null;
-
       const taskRecords = pingData.filter(r => r.task_id === task.id);
       const totalRecords = taskRecords.length;
       const lostRecords = taskRecords.filter(r => r.value < 0).length;
       const lossRate = totalRecords > 0 ? (lostRecords / totalRecords) * 100 : 0;
-
       const jitter = p99Val !== null && p50Val !== null
         ? (p99Val - p50Val) / Math.max(Math.min(p50Val, 50), 10)
         : null;
-
       return {
         id: task.id,
         name: task.name,
@@ -285,8 +251,6 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
       };
     });
   }, [pingData, tasks]);
-
-  // Health overview — one-line answer for "is the network healthy right now?"
   const healthOverview = useMemo(() => {
     if (!latencySummary.length) {
       return { level: 'unknown' as const, avgCurrent: null, maxLoss: 0, issueCount: 0 };
@@ -304,7 +268,6 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
       maxLoss > 5 ? 'critical' : warnCount > 0 ? 'degraded' : 'nominal';
     return { level, avgCurrent, maxLoss, issueCount, warnCount };
   }, [latencySummary]);
-
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleLegendClick = useCallback((e: any) => {
     if (e?.dataKey != null) {
@@ -312,9 +275,7 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
       setHiddenLines((prev) => ({ ...prev, [key]: !prev[key] }));
     }
   }, []);
-
   if (!nodeUuid) return null;
-
   return (
     <div className="w-full space-y-5 overflow-hidden">
       {/* 与节点详情页 `/node/:uuid` 对齐：返回 + 面包屑（网络页为节点详情的子视图） */}
@@ -355,7 +316,6 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
           </span>
         )}
       </div>
-
       {propNode && !isOnline && (
         <div
           className="border-y border-destructive/25 bg-destructive/[0.025] px-4 sm:px-5"
@@ -370,7 +330,6 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
           />
         </div>
       )}
-
       {/* Network Info Panel — 实时速率与累计流量分层，避免 lg 三列栅格错位 */}
       {stats && (
         <div className="network-stats-panel contain-layout rounded-lg border border-border/50 bg-card/80 backdrop-blur-xl overflow-hidden">
@@ -439,7 +398,6 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
               </div>
             </div>
           </div>
-
           {/* 累计上下行：次级信息，统一字阶与对齐 */}
           <div className="grid grid-cols-2 divide-x divide-border/20 border-t border-border/20">
             <div className="stat-section group relative p-4 sm:p-4">
@@ -471,7 +429,6 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
               </div>
             </div>
           </div>
-
           {/* Traffic limit progress — only shown when the node has a configured quota */}
           {propNode?.traffic_limit ? (() => {
             const used = calcTrafficUsage(
@@ -515,7 +472,6 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
               </div>
             );
           })() : null}
-
           {isLoggedIn && (
             <div className="stat-section relative border-t border-border/20 p-4 sm:px-5 sm:py-4 group" data-accent="network">
               <div className="network-stat-glow pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
@@ -540,7 +496,6 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
           )}
         </div>
       )}
-
       {/* Latency overview table — collapsible with max-height scroll + expandable detail rows */}
       {latencySummary.length > 0 && (
         <div className="rounded-lg border border-border/50 bg-card/80 backdrop-blur-xl overflow-hidden">
@@ -754,7 +709,6 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
           )}
         </div>
       )}
-
       {/* Load charts — time range aligned with node detail page */}
       <ChartTimeRangeBar
         value={loadTimeRange}
@@ -763,13 +717,11 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
         options={loadTimeRangeOptions}
         loading={loadLoading}
       />
-
       {loadLoading && (
         <div className="flex h-48 items-center justify-center rounded-lg border border-border/50 bg-card/40 backdrop-blur-xl">
           <HudSpinner size="lg" />
         </div>
       )}
-
       {loadError && !loadLoading && (
         <div className="flex flex-col items-center justify-center gap-3 h-48 rounded-lg border border-destructive/40 bg-card/80 backdrop-blur-xl px-4">
           <AlertTriangle className="h-5 w-5 text-destructive/80" aria-hidden />
@@ -784,7 +736,6 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
           </button>
         </div>
       )}
-
       {!loadLoading && !loadError && (
       <div className="grid w-full grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className={chartCardClass}>
@@ -803,7 +754,6 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
             />
           </CardContent>
         </Card>
-
         <Card className={chartCardClass}>
           <CardHeader className="px-4 pt-3 pb-2">
             <CardTitle className="flex items-center gap-2 text-sm font-semibold">
@@ -820,7 +770,6 @@ export function NodeNetwork({ nodeUuid: propUuid, nodeName: propName, node: prop
             />
           </CardContent>
         </Card>
-
         {pingChartData.length > 0 && (
           <>
             <ChartTimeRangeBar

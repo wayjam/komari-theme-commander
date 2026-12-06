@@ -17,6 +17,8 @@ import {
   getExpiryStatus,
   formatExpiryRelative,
   cn,
+  formatDateYmd,
+  formatDateTime,
 } from '@/lib/utils';
 import type { TrafficLimitType } from '@/lib/utils';
 import type { NodeWithStatus } from '@/services/api';
@@ -34,7 +36,6 @@ import {
   Gauge,
   RefreshCw,
 } from 'lucide-react';
-import dayjs from 'dayjs';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -58,7 +59,6 @@ export function NodeInfoPanel({ node }: { node: NodeWithStatus }) {
   const loadRatio = stats ? stats.load.load1 / cores : 0;
   const loadStatusTone =
     loadRatio >= 1.5 ? 'text-destructive' : loadRatio >= 1 ? 'text-warning' : 'text-foreground';
-
   return (
     <div className="node-card-commander node-info-panel rounded-lg border border-border/50 bg-card/80 backdrop-blur-xl p-4 sm:p-5 commander-corners relative overflow-hidden">
       <div className="commander-scanner-effect" />
@@ -80,11 +80,8 @@ export function NodeInfoPanel({ node }: { node: NodeWithStatus }) {
           ))}
         </div>
       )}
-
       <RemarkNote text={node.public_remark} variant="public" />
-
       {appConfig.isLoggedIn && <RemarkNote text={node.remark} variant="private" />}
-
       {(node.cpu_name || node.gpu_name || node.os || node.arch) && (
         <div className="network-stats-panel telemetry-panel overflow-hidden">
           <div className="flex flex-col divide-y divide-border/20">
@@ -159,7 +156,6 @@ export function NodeInfoPanel({ node }: { node: NodeWithStatus }) {
           </div>
         </div>
       )}
-
       {stats ? (
         <>
           <div className="network-stats-panel telemetry-panel overflow-hidden">
@@ -190,7 +186,6 @@ export function NodeInfoPanel({ node }: { node: NodeWithStatus }) {
                 detail={`${formatBytes(stats.disk.used)} / ${formatBytes(stats.disk.total)}`}
               />
             </div>
-
             <div className="grid grid-cols-1 divide-y divide-border/20 border-t border-border/20 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
               <div className="stat-section flex flex-col gap-1.5 p-3 sm:p-4" data-accent="network">
                 <Tooltip>
@@ -268,7 +263,6 @@ export function NodeInfoPanel({ node }: { node: NodeWithStatus }) {
                 )}
               </div>
             </div>
-
             {hasTraffic && (() => {
               const used = calcTrafficUsage(stats.network.totalUp, stats.network.totalDown, node.traffic_limit_type as TrafficLimitType);
               const pct = (used / node.traffic_limit!) * 100;
@@ -313,7 +307,6 @@ export function NodeInfoPanel({ node }: { node: NodeWithStatus }) {
               );
             })()}
           </div>
-
           {expiryStatus && (
             <div className="network-stats-panel telemetry-panel overflow-hidden">
               <Tooltip>
@@ -337,7 +330,7 @@ export function NodeInfoPanel({ node }: { node: NodeWithStatus }) {
                     </div>
                     <div className="flex items-center justify-between gap-3 mt-auto pt-1 border-t border-border/15">
                       <span className="type-hud-label-sm tabular-nums">
-                        {dayjs(node.expired_at).format('YYYY-MM-DD')}
+                        {formatDateYmd(node.expired_at)}
                       </span>
                       {node.billing_cycle > 0 && (
                         <div className="flex items-center gap-2">
@@ -368,7 +361,7 @@ export function NodeInfoPanel({ node }: { node: NodeWithStatus }) {
                         {formatExpiryRelative(node.expired_at)}
                       </span>
                       <span className="type-hud-label-sm tabular-nums">
-                        {dayjs(node.expired_at).format('YYYY-MM-DD')}
+                        {formatDateYmd(node.expired_at)}
                       </span>
                     </div>
                   </div>
@@ -377,13 +370,13 @@ export function NodeInfoPanel({ node }: { node: NodeWithStatus }) {
                 <TooltipContent side="bottom" className="whitespace-pre-line text-xs">
                   {appConfig.isLoggedIn
                     ? t('label.expiryTooltipDetail', {
-                        date: dayjs(node.expired_at).format('YYYY-MM-DD HH:mm'),
+                        date: formatDateTime(node.expired_at),
                         cycle: node.billing_cycle ?? '-',
                         renewal: node.auto_renewal ? t('label.yes') : t('label.no'),
                         price: priceLabel,
                       })
                     : t('label.expiryTooltip', {
-                        date: dayjs(node.expired_at).format('YYYY-MM-DD HH:mm'),
+                        date: formatDateTime(node.expired_at),
                       })
                   }
                 </TooltipContent>

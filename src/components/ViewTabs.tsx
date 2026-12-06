@@ -13,9 +13,7 @@ interface ViewTabsProps<T extends string> {
   tabs: ViewTab<T>[];
   value: T;
   onChange: (mode: T) => void;
-  /** Prefetch on hover/focus — used to warm async chunks before navigation. */
   onHoverIntent?: (mode: T) => void;
-  /** Hide labels below this Tailwind breakpoint. Default: 'md' (icons-only on small viewports). */
   labelBreakpoint?: 'sm' | 'md' | 'lg' | 'never';
   className?: string;
 }
@@ -27,12 +25,6 @@ const breakpointShowClass: Record<NonNullable<ViewTabsProps<string>['labelBreakp
   never: 'hidden',
 };
 
-/**
- * Animated sliding-indicator segmented tabs.
- * - The indicator is a single absolutely-positioned card that translates between active tabs.
- * - Tabs themselves have transparent backgrounds; only foreground color changes per state.
- * - Theme-aware: deepspace adds a soft neon inset, clean uses a crisp 1px border, lumina balances both.
- */
 export function ViewTabs<T extends string>({
   tabs,
   value,
@@ -44,13 +36,9 @@ export function ViewTabs<T extends string>({
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const groupId = useId();
-
   const containerRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<Map<T, HTMLButtonElement>>(new Map());
   const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
-
-  // Reposition the indicator whenever the active tab changes, the tab set changes,
-  // or the container resizes (responsive label show/hide changes tab widths).
   useLayoutEffect(() => {
     const container = containerRef.current;
     const node = tabRefs.current.get(value);
@@ -70,7 +58,6 @@ export function ViewTabs<T extends string>({
     ro.observe(node);
     return () => ro.disconnect();
   }, [value, tabs]);
-
   return (
     <div
       ref={containerRef}
@@ -78,9 +65,7 @@ export function ViewTabs<T extends string>({
       aria-label={t('view.tablistLabel', { defaultValue: 'View mode' })}
       className={cn(
         'relative inline-flex max-w-full min-w-0 items-center rounded-md p-0.5',
-        // Restrained tinted background — sits at the same visual weight as ghost icon buttons next to it.
         'bg-muted/40 border border-border/40',
-        // Theme-specific finishing
         'view-tabs',
         className,
       )}
@@ -99,7 +84,6 @@ export function ViewTabs<T extends string>({
           }
         />
       )}
-
       {tabs.map(({ mode, icon: Icon, label }) => {
         const isActive = value === mode;
         return (

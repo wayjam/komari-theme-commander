@@ -29,13 +29,11 @@ function FilterDropdown({
   value: string;
   options: { value: string; label: string }[];
   onChange: (v: string) => void;
-  /** When value matches this, use inactive styling (no highlight). */
   neutralValue?: string;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const current = options.find(o => o.value === value);
-
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -44,9 +42,7 @@ function FilterDropdown({
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
-
   const currentLabel = current?.label ?? t('filter.all');
-
   return (
     <div className="relative">
       <button
@@ -99,14 +95,10 @@ function FilterDropdown({
   );
 }
 
-/* ══════════════════════════════════════════════════════════════
-   VirtualGrid — virtualized grid using @tanstack/react-virtual
-   ══════════════════════════════════════════════════════════════ */
 function VirtualGrid({ nodes }: { nodes: NodeWithStatus[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [cols, setCols] = useState(3);
   const [scrollMargin, setScrollMargin] = useState(0);
-
   const updateCols = useCallback(() => {
     if (!containerRef.current) return;
     const { offsetWidth, offsetTop } = containerRef.current;
@@ -114,24 +106,20 @@ function VirtualGrid({ nodes }: { nodes: NodeWithStatus[] }) {
     setCols(prev => (prev === nextCols ? prev : nextCols));
     setScrollMargin(prev => (prev === offsetTop ? prev : offsetTop));
   }, []);
-
   useEffect(() => {
     updateCols();
     const observer = new ResizeObserver(updateCols);
     if (containerRef.current) observer.observe(containerRef.current);
     return () => observer.disconnect();
   }, [updateCols]);
-
   const rowCount = Math.ceil(nodes.length / cols);
   const estimatedRowHeight = cols === 1 ? 235 : 320;
-
   const virtualizer = useWindowVirtualizer({
     count: rowCount,
     estimateSize: () => estimatedRowHeight,
     overscan: 3,
     scrollMargin,
   });
-
   return (
     <div ref={containerRef} className="w-full">
       <div
@@ -144,7 +132,6 @@ function VirtualGrid({ nodes }: { nodes: NodeWithStatus[] }) {
         {virtualizer.getVirtualItems().map((virtualRow) => {
           const startIdx = virtualRow.index * cols;
           const rowNodes = nodes.slice(startIdx, startIdx + cols);
-
           return (
             <div
               key={virtualRow.key}
@@ -180,19 +167,12 @@ export function NodeList({ nodes = [], loading = false, onRefresh, defaultView =
   const [sortMode, setSortMode] = useState<'weight' | 'expiry-asc' | 'expiry-desc'>('weight');
   const [searchQuery, setSearchQuery] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
-
   const handleRefresh = useCallback(() => {
     if (!onRefresh || isRefreshing) return;
     setIsRefreshing(true);
     onRefresh();
     setTimeout(() => setIsRefreshing(false), 800);
   }, [onRefresh, isRefreshing]);
-
-  // Derive groups + tag set in a single pass — runs at every WS tick (every 2s),
-  // so we keep it cheap and skip allocations when nothing changes.
-  // Tags are deduped by their parsed label, so `prod<red>` and `prod<blue>`
-  // collapse into a single `prod` filter option even when authored
-  // inconsistently across nodes.
   const { groups, allTags } = useMemo(() => {
     const groupSet = new Set<string>();
     const tagSet = new Set<string>();
@@ -206,7 +186,6 @@ export function NodeList({ nodes = [], loading = false, onRefresh, defaultView =
       allTags: Array.from(tagSet).sort(),
     };
   }, [nodes]);
-
   const filteredNodes = useMemo(() => {
     const q = searchQuery ? searchQuery.toLowerCase() : '';
     return nodes.filter(node => {
@@ -221,9 +200,6 @@ export function NodeList({ nodes = [], loading = false, onRefresh, defaultView =
         return false;
       }
       if (q) {
-        // Search against parsed labels so users typing `prod` still match
-        // `prod<red>`, and typing `red` doesn't accidentally hit every tag
-        // that happens to use the red suffix.
         const tagLabels = parseTagList(node.tags)
           .map(p => p.label.toLowerCase())
           .join(' ');
@@ -236,11 +212,6 @@ export function NodeList({ nodes = [], loading = false, onRefresh, defaultView =
       return true;
     });
   }, [nodes, groupFilter, tagFilter, statusFilter, searchQuery]);
-
-  // IMPORTANT: keep `sortedNodes` reference-stable across re-renders when the
-  // filtered set hasn't changed. Without `useMemo`, every WS tick produces a
-  // new array → VirtualGrid / NodeTable see a new prop reference → the entire
-  // virtualizer/react-table recomputes even though nothing meaningful changed.
   const sortedNodes = useMemo(() => {
     const list = [...filteredNodes];
     if (sortMode === 'weight') {
@@ -259,13 +230,11 @@ export function NodeList({ nodes = [], loading = false, onRefresh, defaultView =
     });
     return list;
   }, [filteredNodes, sortMode]);
-
   const onlineCount = useMemo(
     () => nodes.reduce((acc, n) => acc + (n.status === 'online' ? 1 : 0), 0),
     [nodes],
   );
   const hasFilters = groupFilter !== 'all' || tagFilter !== 'all' || statusFilter !== 'all' || sortMode !== 'weight' || searchQuery !== '';
-
   const groupOptions = useMemo(() => [
     { value: 'all', label: t('filter.all') },
     ...groups.map(g => ({ value: g, label: g })),
@@ -286,7 +255,6 @@ export function NodeList({ nodes = [], loading = false, onRefresh, defaultView =
     { value: 'expiry-desc', label: t('filter.sortByExpiryDesc') },
   ], [t]);
   const skeletonCardWidths = [58, 74, 66, 82, 62, 70];
-
   if (loading) {
     return (
       <div className="space-y-4 sm:space-y-5">
@@ -300,7 +268,6 @@ export function NodeList({ nodes = [], loading = false, onRefresh, defaultView =
             </div>
           </div>
         </div>
-
         {/* Skeleton card grid */}
         <div className="relative">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
@@ -345,7 +312,6 @@ export function NodeList({ nodes = [], loading = false, onRefresh, defaultView =
               </div>
             ))}
           </div>
-
           {/* Center spinner overlay */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <div className="bg-background/60 backdrop-blur-sm rounded-2xl p-6">
@@ -356,18 +322,15 @@ export function NodeList({ nodes = [], loading = false, onRefresh, defaultView =
       </div>
     );
   }
-
   return (
     <div className="space-y-4 sm:space-y-5">
       {/* Tactical HUD Fleet Header */}
       <div className="rounded-lg border border-border/50 bg-card/80 backdrop-blur-xl overflow-visible commander-corners relative z-40">
         <span className="corner-bottom" />
-        
         {/* Subtle background grid pattern wrapping everything inside */}
         <div className="absolute inset-0 rounded-lg overflow-hidden pointer-events-none z-0">
           <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'linear-gradient(var(--foreground) 1px, transparent 1px), linear-gradient(90deg, var(--foreground) 1px, transparent 1px)', backgroundSize: '16px 16px' }} />
         </div>
-
         {/* Top status panel */}
         <div className="flex items-center justify-between px-3 py-2 bg-gradient-to-r from-muted/15 to-transparent gap-3 relative overflow-hidden">
           <div className="flex items-center gap-2.5 min-w-0 relative z-10">
@@ -379,12 +342,10 @@ export function NodeList({ nodes = [], loading = false, onRefresh, defaultView =
                <div className="absolute bottom-0 right-0 w-1 h-1 border-b border-r border-primary/60" />
                <div className="w-1 h-1 bg-primary/80 motion-safe:animate-pulse" style={{ animationDuration: '2s' }} />
             </div>
-
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="flex items-baseline gap-2.5 shrink-0">
                 <h2 className="font-display font-bold text-sm tracking-widest uppercase text-foreground leading-none">{t('fleet.title')}</h2>
               </div>
-              
               {/* Stats Block — Flat, geometric industrial style */}
               <div className="flex items-stretch border border-border/40 rounded-sm overflow-hidden font-mono text-xxs sm:text-xs tabular-nums bg-background/50 shrink-0">
                 <div className="flex items-center gap-1.5 px-2 py-0.5 border-r border-border/40 bg-success/10 group/on">
@@ -408,7 +369,6 @@ export function NodeList({ nodes = [], loading = false, onRefresh, defaultView =
               </div>
             </div>
           </div>
-
           <div className="flex items-center gap-2 shrink-0 relative z-10">
             {hasFilters && (
               <button
@@ -446,7 +406,6 @@ export function NodeList({ nodes = [], loading = false, onRefresh, defaultView =
             )}
           </div>
         </div>
-
         {/* Filter row */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 px-3 py-1.5 sm:flex-wrap relative z-50 bg-background/20">
           {/* Search input */}
@@ -469,7 +428,6 @@ export function NodeList({ nodes = [], loading = false, onRefresh, defaultView =
               </button>
             )}
           </div>
-
           {/* Filter dropdowns — horizontal scroll on phones, wrap on desktop */}
           <div className="flex items-center gap-2 overflow-x-auto scrollbar-none -mx-3 px-3 sm:mx-0 sm:px-0 sm:overflow-visible">
             <FilterDropdown label={t('filter.group')} value={groupFilter} options={groupOptions} onChange={setGroupFilter} />
@@ -479,7 +437,6 @@ export function NodeList({ nodes = [], loading = false, onRefresh, defaultView =
           </div>
         </div>
       </div>
-
       {/* Node list content */}
       {nodes.length === 0 ? (
         <div className="flex flex-col items-center justify-center h-64 rounded-lg border border-dashed border-border/50 bg-card/80 backdrop-blur-xl px-4 text-center">

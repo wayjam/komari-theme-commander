@@ -23,26 +23,22 @@ export function OverflowTooltip({
   const triggerRef = useRef<HTMLElement | null>(null);
   const [isOverflowing, setIsOverflowing] = useState(false);
   const [open, setOpen] = useState(false);
-
   const updateOverflow = useCallback(() => {
     const next = triggerRef.current ? hasOverflow(triggerRef.current) : false;
     setIsOverflowing(next);
     if (!next) setOpen(false);
     return next;
   }, []);
-
   useEffect(() => {
     updateOverflow();
     const element = triggerRef.current;
     if (!element || typeof ResizeObserver === 'undefined') return;
-
     const observer = new ResizeObserver(() => {
       updateOverflow();
     });
     observer.observe(element);
     return () => observer.disconnect();
   }, [updateOverflow, content]);
-
   const trigger = useMemo(
     () => cloneElement(children, {
       ref: (element: HTMLElement | null) => {
@@ -65,7 +61,6 @@ export function OverflowTooltip({
     }),
     [children, updateOverflow],
   );
-
   return (
     <Tooltip open={isOverflowing ? open : false} onOpenChange={(nextOpen) => {
       const nextOverflow = updateOverflow();

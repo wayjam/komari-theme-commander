@@ -33,9 +33,7 @@ interface ChartModalProps {
 }
 
 type ChartType = 'load' | 'cpu' | 'ram' | 'disk' | 'network' | 'connections' | 'traffic' | 'ping';
-
 const chartTabIds: ChartType[] = ['load', 'cpu', 'ram', 'disk', 'network', 'connections', 'traffic', 'ping'];
-
 const chartTabKeys: Record<ChartType, string> = {
   load: 'chart.load',
   cpu: 'chart.cpu',
@@ -48,7 +46,6 @@ const chartTabKeys: Record<ChartType, string> = {
 };
 
 const modalChartClass = 'h-full w-full';
-
 export function ChartModal({ nodeUuid, nodeName, onClose }: ChartModalProps) {
   const reduceMotion = useReducedMotion();
   const { t } = useTranslation();
@@ -60,7 +57,6 @@ export function ChartModal({ nodeUuid, nodeName, onClose }: ChartModalProps) {
   const [timeRange, setTimeRange] = useState(6);
   const [hiddenLines, setHiddenLines] = useState<Record<string, boolean>>({});
   const [smooth, setSmooth] = useState(false);
-
   const fetchData = useCallback(() => {
     setLoading(true);
     Promise.all([
@@ -84,11 +80,9 @@ export function ChartModal({ nodeUuid, nodeName, onClose }: ChartModalProps) {
       })
       .catch(() => setLoading(false));
   }, [nodeUuid, timeRange]);
-
   useEffect(() => {
     fetchData();
   }, [fetchData]);
-
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -96,12 +90,10 @@ export function ChartModal({ nodeUuid, nodeName, onClose }: ChartModalProps) {
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
   }, [onClose]);
-
   const chartData: ChartDataPoint[] = useMemo(() => {
     if (!loadData?.length) return [];
     return transformLoadRecords(loadData);
   }, [loadData]);
-
   const pingChartData = useMemo(() => {
     const data = pingData || [];
     if (!data.length) return [];
@@ -113,7 +105,6 @@ export function ChartModal({ nodeUuid, nodeName, onClose }: ChartModalProps) {
     }
     return processed;
   }, [pingData, tasks, timeRange, smooth]);
-
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleLegendClick = useCallback((e: any) => {
     if (e?.dataKey != null) {
@@ -121,7 +112,6 @@ export function ChartModal({ nodeUuid, nodeName, onClose }: ChartModalProps) {
       setHiddenLines(prev => ({ ...prev, [key]: !prev[key] }));
     }
   }, []);
-
   const renderChart = () => {
     if (loading) {
       return (
@@ -130,7 +120,6 @@ export function ChartModal({ nodeUuid, nodeName, onClose }: ChartModalProps) {
         </div>
       );
     }
-
     if (activeChart === 'ping') {
       return (
         <PingLatencyLineChart
@@ -145,7 +134,6 @@ export function ChartModal({ nodeUuid, nodeName, onClose }: ChartModalProps) {
         />
       );
     }
-
     if (!chartData.length) {
       return (
         <div className="flex h-full items-center justify-center">
@@ -153,7 +141,6 @@ export function ChartModal({ nodeUuid, nodeName, onClose }: ChartModalProps) {
         </div>
       );
     }
-
     switch (activeChart) {
       case 'load':
         return <SystemLoadLineChart chartData={chartData} mode="modal" containerClassName={modalChartClass} />;
@@ -172,12 +159,10 @@ export function ChartModal({ nodeUuid, nodeName, onClose }: ChartModalProps) {
         return null;
     }
   };
-
   const backdropTransition = reduceMotion ? { duration: 0 } : { duration: 0.2 };
   const panelTransition = reduceMotion
     ? { duration: 0 }
     : { duration: 0.25, ease: [0.16, 1, 0.3, 1] as const };
-
   return (
     <div className="fixed inset-0 z-[100] flex items-stretch sm:items-center justify-center" onClick={onClose}>
       <motion.div
@@ -188,8 +173,6 @@ export function ChartModal({ nodeUuid, nodeName, onClose }: ChartModalProps) {
       />
       <motion.div
         className={cn(
-          // Mobile: full-screen sheet anchored to safe-area for clean look
-          // on devices with notch / home indicator. Desktop: centred modal.
           "node-card-commander chart-card-commander relative w-full sm:w-[90vw] sm:max-w-3xl overflow-hidden border border-border/50 bg-card/95 shadow-2xl backdrop-blur-xl commander-corners flex flex-col",
           "h-svh sm:h-auto sm:rounded-lg",
           "pt-safe pb-safe",
@@ -237,7 +220,6 @@ export function ChartModal({ nodeUuid, nodeName, onClose }: ChartModalProps) {
             </button>
           </div>
         </div>
-
         {/* Chart tabs */}
         <div className="relative">
           <div className="scrollbar-none flex items-center justify-between gap-0.5 overflow-x-auto border-b border-border/30 px-4 py-2 bg-[color-mix(in_oklch,var(--telemetry-surface)_72%,transparent)]">
@@ -266,7 +248,6 @@ export function ChartModal({ nodeUuid, nodeName, onClose }: ChartModalProps) {
           </div>
           <div className="pointer-events-none absolute top-0 right-0 bottom-0 w-6 bg-gradient-to-l from-card/95 to-transparent sm:hidden" />
         </div>
-
         {/* Chart area — flex-1 lets the panel fill remaining height on
             mobile (full-screen sheet). Fixed height keeps the desktop
             modal from collapsing. */}

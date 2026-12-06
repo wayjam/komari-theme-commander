@@ -8,15 +8,15 @@ import { SystemIcon } from '@/lib/systemIcon';
 import type { NodeWithStatus } from '@/services/api';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
-import { cn, extractRegionEmoji, getRegionDisplayName, formatSpeed, formatBytes, formatUptime, getUsageStatus, calcTrafficUsage, formatTrafficType, getExpiryStatus, formatExpiry } from '@/lib/utils';
+import { cn, extractRegionEmoji, getRegionDisplayName, formatSpeed, formatBytes, formatUptime, getUsageStatus, calcTrafficUsage, formatTrafficType, getExpiryStatus, formatExpiry , formatDateTime } from '@/lib/utils';
 import type { TrafficLimitType } from '@/lib/utils';
 import { useAppConfig } from '@/hooks/useAppConfig';
-import dayjs from 'dayjs';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { RemarkNote } from './RemarkNote';
 import { TagPill } from './TagPill';
 import { OfflineNodeState } from './OfflineNodeState';
 import { parseTagList } from '@/lib/parseTags';
+
 interface SidebarProps {
   nodes: NodeWithStatus[];
   loading?: boolean;
@@ -32,19 +32,7 @@ const statusColorMap: Record<'normal' | 'warning' | 'critical', string> = {
   critical: 'bg-destructive',
 };
 
-// ── Threshold: switch to virtualizer before large fleets become DOM-heavy ──
 const VIRTUALIZE_THRESHOLD = 80;
-
-// ── Extracted node row content (shared by both plain and virtualized modes) ──
-//
-// Memoized with a custom comparator: in the globe view, the parent re-renders
-// every ~2s as the WebSocket pushes new stats. Without memoization, every row
-// would re-render even when only one node's stats actually changed. We compare
-// only the fields the row actually displays (status + the live numeric stats
-// + selection). Static fields (name, group, tags, region, os/arch) change so
-// rarely that we don't bother — when they DO change, the parent's `nodes`
-// array reference is replaced anyway, but the per-row prop reference is what
-// we gate on, and identity stability there is enough.
 function NodeRowContentInner({
   node,
   isSelected,
@@ -65,12 +53,10 @@ function NodeRowContentInner({
     ? `↑${formatSpeed(stats.network.up)} ↓${formatSpeed(stats.network.down)}`
     : '';
   const emoji = extractRegionEmoji(node.region);
-
   const tagList = parseTagList(node.tags);
   const maxVisibleTags = 3;
   const visibleTags = tagList.slice(0, maxVisibleTags);
   const hiddenTagCount = tagList.length - visibleTags.length;
-
   return (
     <button
       onClick={() => onSelectNode(node.uuid)}
@@ -182,7 +168,6 @@ function NodeRowContentInner({
 }
 
 const NodeRowContent = memo(NodeRowContentInner, (prev, next) => {
-  // Re-render only when something the row actually displays changed.
   if (prev.isSelected !== next.isSelected) return false;
   if (prev.onSelectNode !== next.onSelectNode) return false;
   const a = prev.node;
@@ -190,7 +175,6 @@ const NodeRowContent = memo(NodeRowContentInner, (prev, next) => {
   if (a === b) return true;
   if (a.uuid !== b.uuid) return false;
   if (a.status !== b.status) return false;
-  // Static-ish fields that are still cheap to compare and DO change occasionally.
   if (a.name !== b.name) return false;
   if (a.group !== b.group) return false;
   if (a.tags !== b.tags) return false;
@@ -199,7 +183,6 @@ const NodeRowContent = memo(NodeRowContentInner, (prev, next) => {
   if (a.arch !== b.arch) return false;
   if (a.virtualization !== b.virtualization) return false;
   if (a.hidden !== b.hidden) return false;
-  // Live stats — the hot path. We compare only what the row renders.
   const sa = a.stats;
   const sb = b.stats;
   if (sa === sb) return true;
@@ -211,7 +194,6 @@ const NodeRowContent = memo(NodeRowContentInner, (prev, next) => {
   if (sa.network.down !== sb.network.down) return false;
   return true;
 });
-
 function NodeListView({
   nodes,
   loading,
@@ -239,20 +221,10 @@ function NodeListView({
       return next;
     });
   }, []);
-  
-  // Determine if we need virtualization based on total node count
   const useVirtual = nodes.length > VIRTUALIZE_THRESHOLD;
-
-  // Force-disable sort by activity when in virtualized mode (sort causes layout issues with virtualizer)
   const effectiveSortByActive = useVirtual ? false : sortByActive;
-
-  // Keep track of the stable order to prevent frequent jumping
   const [stableOrder, setStableOrder] = useState<string[]>([]);
   const lastSortUpdate = useRef(0);
-
-  // Initial order or manual toggle update
-  // Note: intentionally excludes `nodes` from deps — we only re-sort on toggle change,
-  // not on every real-time stats update (which would cause constant jumping).
   useEffect(() => {
     const getOrder = () => {
       const items = [...nodes];
@@ -267,22 +239,14 @@ function NodeListView({
       }
       return items.map(n => n.uuid);
     };
-
     setStableOrder(getOrder());
     lastSortUpdate.current = Date.now();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effectiveSortByActive]);
-
-  // Keep a ref of latest nodes so the interval callback can access current data
   const nodesRef = useRef(nodes);
   nodesRef.current = nodes;
-
-  // Periodic slow re-sort if enabled (every 10s) to keep it fresh but not jumpy.
-  // Skipped while the page is hidden — there's no visible jitter to schedule
-  // and reordering would just churn React for no reason.
   useEffect(() => {
     if (!effectiveSortByActive) return;
-
     const interval = setInterval(() => {
       if (document.hidden) return;
       const newOrder = [...nodesRef.current]
@@ -294,14 +258,10 @@ function NodeListView({
         .map(n => n.uuid);
       setStableOrder(newOrder);
     }, 10000);
-
     return () => clearInterval(interval);
   }, [effectiveSortByActive]);
-
   const sortedAndFiltered = useMemo(() => {
     const nodeMap = new Map(nodes.map(n => [n.uuid, n]));
-    
-    // Use stable order first, then add any new nodes that might not be in stableOrder yet
     const result: NodeWithStatus[] = [];
     const seen = new Set<string>();
     stableOrder.forEach(uuid => {
@@ -311,14 +271,11 @@ function NodeListView({
         seen.add(uuid);
       }
     });
-
-    // Add nodes not in stable order (newly joined)
     nodes.forEach(node => {
       if (!seen.has(node.uuid)) {
         result.push(node);
       }
     });
-
     if (!searchQuery) return result;
     const q = searchQuery.toLowerCase();
     return result.filter(n =>
@@ -327,12 +284,9 @@ function NodeListView({
       || n.group?.toLowerCase().includes(q)
     );
   }, [nodes, searchQuery, stableOrder]);
-
   const onlineCount = nodes.filter(n => n.status === 'online').length;
-
   const parentRef = useRef<HTMLDivElement>(null);
   const [showMoreIndicator, setShowMoreIndicator] = useState(false);
-
   const virtualizer = useVirtualizer({
     count: useVirtual ? sortedAndFiltered.length : 0,
     getScrollElement: () => parentRef.current,
@@ -340,24 +294,20 @@ function NodeListView({
     overscan: 8,
     enabled: useVirtual,
   });
-
   const checkScroll = () => {
     if (parentRef.current) {
       const { scrollTop, scrollHeight, clientHeight } = parentRef.current;
       setShowMoreIndicator(scrollHeight > clientHeight && scrollTop + clientHeight < scrollHeight - 5);
     }
   };
-
   useEffect(() => {
     checkScroll();
   }, [sortedAndFiltered.length]);
-
   return (
     <div className="flex flex-col h-full relative">
       {/* Header */}
       <div className="px-3 py-3 border-b border-border/40 bg-gradient-to-r from-muted/15 to-transparent relative overflow-hidden flex-shrink-0">
         <div className="absolute inset-0 pointer-events-none opacity-[0.03]" style={{ backgroundImage: 'linear-gradient(var(--foreground) 1px, transparent 1px), linear-gradient(90deg, var(--foreground) 1px, transparent 1px)', backgroundSize: '16px 16px' }} />
-        
         <div className="flex items-center justify-between relative z-10">
           <span className="text-sm font-display font-bold text-foreground uppercase tracking-widest leading-none">
             {t('fleet.status')}
@@ -374,7 +324,6 @@ function NodeListView({
           </div>
         </div>
       </div>
-
       {/* Search filter */}
       <div className="px-2 py-1.5 border-b border-border/30 space-y-1 flex-shrink-0">
         <div className="relative">
@@ -434,7 +383,6 @@ function NodeListView({
           </div>
         )}
       </div>
-
       {/* Node list */}
       <div 
         ref={parentRef} 
@@ -442,7 +390,6 @@ function NodeListView({
         onScroll={checkScroll}
       >
         {loading && nodes.length === 0 ? (
-          /* ── Skeleton loading ── */
           <div className="relative">
             {Array.from({ length: 8 }).map((_, i) => (
               <div
@@ -476,7 +423,6 @@ function NodeListView({
             ))}
           </div>
         ) : useVirtual ? (
-          /* ── Virtualized mode (200+ nodes): fixed height rows ── */
           <div
             style={{ height: `${virtualizer.getTotalSize()}px`, width: '100%', position: 'relative' }}
           >
@@ -502,7 +448,6 @@ function NodeListView({
             })}
           </div>
         ) : (
-          /* ── Plain mode (<= 200 nodes): direct rendering ── */
           <div>
             {sortedAndFiltered.map((node) => (
               <NodeRowContent
@@ -515,7 +460,6 @@ function NodeListView({
           </div>
         )}
       </div>
-
       {/* Overflow Indicator */}
       <AnimatePresence>
         {showMoreIndicator && (
@@ -560,7 +504,6 @@ function NodeSystemInfo({ node }: { node: NodeWithStatus }) {
   const { t } = useTranslation();
   const regionEmoji = extractRegionEmoji(node.region);
   const regionName = getRegionDisplayName(node.region);
-
   return (
     <div className="stat-section p-2.5">
       <div className="flex items-center gap-1.5 mb-2">
@@ -633,12 +576,10 @@ function NodeDetailView({
   const isOnline = node.status === 'online';
   const stats = isOnline ? node.stats : undefined;
   const { isLoggedIn } = useAppConfig();
-
   const cpuUsage = stats?.cpu?.usage ?? 0;
   const ramUsage = stats ? (stats.ram.used / stats.ram.total) * 100 : 0;
   const diskUsage = stats ? (stats.disk.used / stats.disk.total) * 100 : 0;
   const swapUsage = stats && stats.swap.total > 0 ? (stats.swap.used / stats.swap.total) * 100 : 0;
-
   const cpuStatus = getUsageStatus(cpuUsage, { warning: 60, critical: 80 });
   const ramStatus = getUsageStatus(ramUsage, { warning: 70, critical: 85 });
   const diskStatus = getUsageStatus(diskUsage, { warning: 75, critical: 90 });
@@ -716,7 +657,7 @@ function NodeDetailView({
                     </TooltipTrigger>
                     <TooltipContent side="bottom" className="whitespace-pre-line text-xs font-mono">
                       {t('label.expiryTooltipDetail', {
-                        date: dayjs(node.expired_at).format('YYYY-MM-DD HH:mm'),
+                        date: formatDateTime(node.expired_at),
                         cycle: node.billing_cycle ?? '-',
                         renewal: node.auto_renewal ? t('label.yes') : t('label.no'),
                         price: node.price === -1 ? t('label.free') : node.price === 0 ? t('label.notSet') : `${node.currency}${node.price}`,
@@ -755,7 +696,6 @@ function NodeDetailView({
           })()}
         </div>
       </div>
-
       {/* Content */}
       <div className="flex-1 overflow-y-auto relative min-h-0">
         <div className="p-3 pb-3 space-y-4">
@@ -788,7 +728,6 @@ function NodeDetailView({
                   </div>
                   <Progress value={cpuUsage} className="h-1.5" indicatorClassName={statusColorMap[cpuStatus]} />
                 </div>
-
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-1.5">
@@ -807,7 +746,6 @@ function NodeDetailView({
                   </div>
                   <Progress value={ramUsage} className="h-1.5" indicatorClassName={statusColorMap[ramStatus]} />
                 </div>
-
                 {stats.swap.total > 0 && (
                   <div className="space-y-1">
                     <div className="flex items-center justify-between gap-2">
@@ -823,7 +761,6 @@ function NodeDetailView({
                     <Progress value={swapUsage} className="h-1.5" />
                   </div>
                 )}
-
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-1.5">
@@ -843,7 +780,6 @@ function NodeDetailView({
                   <Progress value={diskUsage} className="h-1.5" indicatorClassName={statusColorMap[diskStatus]} />
                 </div>
               </div>
-
               {/* Load */}
               <div className="stat-section border-t border-border/20 p-2.5 flex flex-col gap-1.5" data-accent="load">
                 <div className="flex items-center gap-1.5">
@@ -868,7 +804,6 @@ function NodeDetailView({
                   </div>
                 </div>
               </div>
-
               {/* Network */}
               <div className="stat-section border-t border-border/20 p-2.5 flex flex-col gap-2" data-accent="network">
                 <div className="flex items-center gap-1.5">
@@ -905,7 +840,6 @@ function NodeDetailView({
                   </div>
                 )}
               </div>
-
               {/* Uptime + process — single-line readout, no hero metric */}
               <div className="stat-section border-t border-border/20 p-2.5">
                 <div className="flex items-center justify-between gap-3">
@@ -922,7 +856,6 @@ function NodeDetailView({
                   </div>
                 )}
               </div>
-
               {/* Traffic limit */}
               {!!(node.traffic_limit && node.traffic_limit > 0 && node.traffic_limit_type && node.traffic_limit_type !== 'no_limit') && (
                 <div className="stat-section border-t border-border/20 p-2.5 flex flex-col gap-1.5">
@@ -956,7 +889,6 @@ function NodeDetailView({
                   />
                 </div>
               )}
-
               {/* Remark — inline annotation, same panel rhythm */}
               {node.public_remark && (
                 <div className="stat-section border-t border-border/20 px-2.5 py-2">
@@ -968,7 +900,6 @@ function NodeDetailView({
         ) : null}
         </div>
       </div>
-
       {/* Action buttons — Charts hidden on mobile (modal too small), Detail always visible */}
       <div className="sidebar-detail-action-bar">
         <Button
@@ -997,13 +928,10 @@ function NodeDetailView({
 export function Sidebar({ nodes, loading, selectedNodeId, onSelectNode, onViewCharts, className }: SidebarProps) {
   const reduceMotion = useReducedMotion();
   const [view, setView] = useState<'list' | 'detail'>('list');
-
   const selectedNode = useMemo(
     () => nodes.find((n: NodeWithStatus) => n.uuid === selectedNodeId) ?? null,
     [nodes, selectedNodeId]
   );
-
-  // Sync view state: if selectedNodeId is cleared externally, go back to list
   useEffect(() => {
     if (!selectedNodeId) {
       setView('list');
@@ -1011,25 +939,16 @@ export function Sidebar({ nodes, loading, selectedNodeId, onSelectNode, onViewCh
       setView('detail');
     }
   }, [selectedNodeId, selectedNode]);
-
   const handleSelectNode = useCallback((uuid: string) => {
     onSelectNode(uuid);
     setView('detail');
   }, [onSelectNode]);
-
   const handleBack = useCallback(() => {
     setView('list');
     onSelectNode(null);
   }, [onSelectNode]);
-
   return (
     <div className={cn(
-      // backdrop-blur-md (≈12px) instead of -xl (≈24px): the blur on the
-      // sidebar wrapper is a per-frame composite cost that scales with the
-      // sidebar's pixel area and the radius. Above the GlobeView (which
-      // repaints every frame) the wrapper alone was ~3-5ms/frame on
-      // mid-range laptops. 12px is visually indistinguishable here because
-      // we already have bg-card/80 doing most of the contrast work.
       'flex flex-col h-full bg-card/80 backdrop-blur-md border border-border/50 rounded-lg overflow-hidden',
       'sidebar-fleet-panel commander-corners',
       className

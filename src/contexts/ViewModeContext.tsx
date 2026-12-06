@@ -1,8 +1,6 @@
 import { createContext, useContext } from 'react';
 
 export type ViewMode = 'globe' | 'grid' | 'table' | 'uptime';
-
-/** Warm Vite async chunks when user hovers a view they might switch to */
 export function prefetchDashboardView(mode: ViewMode) {
   switch (mode) {
     case 'globe':
@@ -35,7 +33,6 @@ export const ViewModeContext = createContext<ViewModeContextType>({
   viewMode: 'globe',
   setViewMode: () => {},
 });
-
 export function useViewMode() {
   return useContext(ViewModeContext);
 }

@@ -6,13 +6,9 @@ export type {
   JSONRPC2SuccessResponse,
   JSONRPC2ErrorResponse,
   JSONRPC2Error,
-  JSONRPC2BatchRequest,
-  JSONRPC2BatchResponse,
-  JSONRPC2ErrorCodeType,
   RPC2ConnectionStateType,
   RPC2ConnectionOptions,
   RPC2CallOptions,
-  RPC2EventListeners,
   RPC2NodeData,
   RPC2NodeStatus,
   RPC2StatusRecord,
@@ -21,8 +17,6 @@ export type {
   RPC2BasicInfo,
   RPC2PingStat,
 } from "./types";
-
 import { RPC2Client } from "./client";
 
-/** Module-level singleton — shared RPC2 connection for the entire app */
 export const rpc2Client = new RPC2Client("/api/rpc2");

@@ -27,7 +27,6 @@ type OfflineNodeStateProps = {
 };
 
 type OfflineResourceChannel = 'cpu' | 'ram' | 'disk';
-
 function formatSnapshotTime(value?: string): string | null {
   if (!value) return null;
   const date = new Date(value);
@@ -64,9 +63,7 @@ function CapacityLine({
     node.mem_total > 0 ? formatBytes(node.mem_total) : null,
     node.disk_total > 0 ? formatBytes(node.disk_total) : null,
   ].filter(Boolean);
-
   if (capacity.length === 0) return null;
-
   return (
     <div className="flex min-w-0 items-center gap-1.5 text-xxs font-metric text-muted-foreground/60">
       <span className="shrink-0 uppercase tracking-wider">{t('telemetry.staticCapacity')}</span>
@@ -173,7 +170,6 @@ function OfflineCardState({
   const memTotal = node.mem_total > 0 ? formatBytes(node.mem_total) : undefined;
   const diskTotal = node.disk_total > 0 ? formatBytes(node.disk_total) : undefined;
   const reportLabel = snapshotTime ? t('telemetry.lastSeen') : t('telemetry.neverReported');
-
   return (
     <div className="flex flex-1 flex-col justify-between gap-4 py-2">
       <div className="hidden space-y-2 sm:block">
@@ -181,13 +177,11 @@ function OfflineCardState({
         <OfflineResourceGauge channel="ram" label={t('label.ram')} total={memTotal} />
         <OfflineResourceGauge channel="disk" label={t('label.disk')} total={diskTotal} />
       </div>
-
       <div className="grid grid-cols-3 gap-1.5 sm:hidden">
         <OfflineMiniResource label={t('label.cpu')} total={cpuTotal} />
         <OfflineMiniResource label={t('label.ram')} total={memTotal} />
         <OfflineMiniResource label={t('label.disk')} total={diskTotal} />
       </div>
-
       <div className="grid grid-cols-2 gap-1.5 pt-1 sm:grid-cols-5">
         <OfflineMetricTile
           icon={Activity}
@@ -241,7 +235,6 @@ function OfflineSidebarState({
   const cpuTotal = node.cpu_cores > 0 ? `${node.cpu_cores}C` : undefined;
   const memTotal = node.mem_total > 0 ? formatBytes(node.mem_total) : undefined;
   const diskTotal = node.disk_total > 0 ? formatBytes(node.disk_total) : undefined;
-
   return (
     <div className={cn('sidebar-detail-telemetry', className)}>
       <div className="stat-section border-t border-border/20 p-2.5">
@@ -258,7 +251,6 @@ function OfflineSidebarState({
           {t('telemetry.nodeOffline')}
         </div>
       </div>
-
       {/* Keep Globe's original instrument sections. Offline only changes the
           readouts; the sidebar should not turn into a Grid card. */}
       <div className="stat-section border-t border-border/20 p-2.5 space-y-2.5">
@@ -281,7 +273,6 @@ function OfflineSidebarState({
           total={diskTotal}
         />
       </div>
-
       <div className="stat-section border-t border-border/20 p-2.5 flex flex-col gap-1.5" data-accent="load">
         <div className="flex items-center gap-1.5">
           <span className="stat-chip stat-chip--load"><Activity className="h-3 w-3" /></span>
@@ -294,7 +285,6 @@ function OfflineSidebarState({
           <OfflineSidebarReadout label={t('label.load15m')} />
         </div>
       </div>
-
       <div className="stat-section border-t border-border/20 p-2.5 flex flex-col gap-2" data-accent="network">
         <div className="flex items-center gap-1.5">
           <span className="stat-chip stat-chip--network"><Network className="h-3 w-3" /></span>
@@ -305,7 +295,6 @@ function OfflineSidebarState({
           <OfflineSidebarNetworkRow label={t('label.totalDown')} tone="text-chart-8/55" />
         </div>
       </div>
-
       <div className="stat-section border-t border-border/20 p-2.5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-1.5">
@@ -380,7 +369,6 @@ function OfflineSidebarNetworkRow({ label, tone }: { label: string; tone: string
 }
 
 type OfflineTableColumn = 'cpu' | 'ram' | 'disk' | 'load' | 'network' | 'uptime';
-
 export function OfflineTableCell({
   column,
   node,
@@ -389,7 +377,6 @@ export function OfflineTableCell({
   node: Pick<NodeData, 'cpu_cores' | 'mem_total' | 'disk_total'>;
 }) {
   const { t } = useTranslation();
-
   if (column === 'uptime') {
     return (
       <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-xxs font-metric font-semibold text-destructive/75">
@@ -398,7 +385,6 @@ export function OfflineTableCell({
       </div>
     );
   }
-
   const capacity = column === 'cpu'
     ? (node.cpu_cores > 0 ? `${node.cpu_cores}C` : null)
     : column === 'ram'
@@ -406,7 +392,6 @@ export function OfflineTableCell({
       : column === 'disk'
         ? (node.disk_total > 0 ? formatBytes(node.disk_total) : null)
         : null;
-
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       <div className="flex min-w-0 items-center gap-1.5">
@@ -434,7 +419,6 @@ export function OfflineNodeState({
   const { t } = useTranslation();
   const snapshotTime = formatSnapshotTime(lastSeenAt ?? lastStats?.updated_at);
   const isCompact = variant === 'compact';
-
   if (isCompact) {
     return (
       <div className={cn('flex min-w-0 items-center gap-2 text-xs', className)}>
@@ -449,14 +433,11 @@ export function OfflineNodeState({
       </div>
     );
   }
-
   if (variant === 'card') {
     return <OfflineCardState node={node} snapshotTime={snapshotTime} t={t} />;
   }
-
   const isSidebar = variant === 'sidebar';
   const isDetail = variant === 'detail';
-
   if (isSidebar) {
     return (
       <OfflineSidebarState
@@ -467,7 +448,6 @@ export function OfflineNodeState({
       />
     );
   }
-
   return (
     <div
       className={cn(
@@ -494,7 +474,6 @@ export function OfflineNodeState({
           </div>
         </div>
       </div>
-
       {lastStats && (
         <div className="space-y-2 border-y border-border/20 py-2.5">
           <div className="text-xxs font-mono uppercase tracking-wider text-muted-foreground/50">
@@ -507,7 +486,6 @@ export function OfflineNodeState({
           </div>
         </div>
       )}
-
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <CapacityLine node={node} t={t} />
         <div className="flex min-w-0 items-center gap-1.5 text-xxs font-metric text-muted-foreground/60">

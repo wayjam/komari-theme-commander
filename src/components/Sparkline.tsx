@@ -8,16 +8,6 @@ interface SparklineProps {
   className?: string;
 }
 
-/**
- * Tiny, dependency-free sparkline. Renders a single SVG <path> + a gradient
- * fill + a leading dot at the latest sample.
- *
- * Why not Recharts: Recharts is a fully reactive chart engine — overkill for
- * a 64×18px polyline that ships once per node card. Replacing it with a hand
- * rolled path drops ~150 React elements per dashboard render and removes the
- * runtime cost of Area / YAxis / domain calculation for a graph that has no
- * axes, no tooltip, and no zoom.
- */
 export const Sparkline = memo(function Sparkline({
   data,
   width = 64,
@@ -26,19 +16,16 @@ export const Sparkline = memo(function Sparkline({
   className,
 }: SparklineProps) {
   const gradId = useId();
-
   const { linePath, areaPath, lastX, lastY } = useMemo(() => {
     if (!data || data.length < 2) {
       return { linePath: '', areaPath: '', lastX: 0, lastY: 0 };
     }
-    // Margins mirror the Recharts version so the visual stays identical.
     const padTop = 3;
     const padBottom = 3;
     const padLeft = 2;
     const padRight = 4;
     const w = Math.max(0, width - padLeft - padRight);
     const h = Math.max(0, height - padTop - padBottom);
-
     let min = Infinity;
     let max = -Infinity;
     for (let i = 0; i < data.length; i++) {
@@ -48,7 +35,6 @@ export const Sparkline = memo(function Sparkline({
     }
     const range = max - min || 1;
     const stepX = data.length > 1 ? w / (data.length - 1) : 0;
-
     let line = '';
     let area = '';
     let lx = padLeft;
@@ -60,13 +46,10 @@ export const Sparkline = memo(function Sparkline({
       lx = x;
       ly = y;
     }
-    // Close area down to the baseline for the gradient fill.
     area = line + `L${lx.toFixed(2)},${(padTop + h).toFixed(2)} L${padLeft.toFixed(2)},${(padTop + h).toFixed(2)} Z`;
     return { linePath: line, areaPath: area, lastX: lx, lastY: ly };
   }, [data, width, height]);
-
   if (!data || data.length < 2) return null;
-
   return (
     <div className={`sparkline-container ${className ?? ''}`} style={{ width, height }}>
       <svg

@@ -5,12 +5,6 @@ interface HudSpinnerProps {
   className?: string;
 }
 
-/**
- * HUD-styled loading indicator for Commander theme.
- * - sm: inline dot pulsing (for inline text / badges)
- * - md: diamond rotating (for section loading)
- * - lg: radar sweep (for full-page loading)
- */
 export function HudSpinner({ size = 'md', className }: HudSpinnerProps) {
   if (size === 'sm') {
     return (
@@ -19,7 +13,6 @@ export function HudSpinner({ size = 'md', className }: HudSpinnerProps) {
       </span>
     );
   }
-
   if (size === 'md') {
     return (
       <span className={cn('hud-spinner-md relative inline-flex items-center justify-center w-5 h-5', className)}>
@@ -28,8 +21,6 @@ export function HudSpinner({ size = 'md', className }: HudSpinnerProps) {
       </span>
     );
   }
-
-  // lg: radar sweep
   return (
     <div className={cn('hud-spinner-lg relative flex items-center justify-center', className)}>
       {/* Outer ring */}

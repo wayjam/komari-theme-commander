@@ -24,21 +24,9 @@ import {
   type LoadRecord,
 } from '@/lib/uptime-utils';
 
-/* ──────────────────────────────────────────────────────────────
-   Constants
-   ────────────────────────────────────────────────────────────── */
-/** SLO threshold — only used to color the avg pillar / row %. */
 const SLO_THRESHOLD = 99.9;
-
-/** After this long since individual node fetch, do incremental refresh */
 const NODE_REFRESH_INTERVAL = 2 * 60_000;
-
-/** Stagger initial fetches to avoid network burst */
 const FETCH_STAGGER_MS = 35;
-
-/* ──────────────────────────────────────────────────────────────
-   Date helpers
-   ────────────────────────────────────────────────────────────── */
 function formatAxisDate(ts: number): string {
   const d = new Date(ts);
   const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -55,14 +43,9 @@ function formatTooltipDate(ts: number): string {
   );
 }
 
-/* ──────────────────────────────────────────────────────────────
-   Shared IntersectionObserver — one observer for all rows
-   (was: N observers, one per row — wasteful at scale)
-   ────────────────────────────────────────────────────────────── */
 type VisibilityCb = (visible: boolean) => void;
 const visibilityCallbacks = new WeakMap<Element, VisibilityCb>();
 let sharedObserver: IntersectionObserver | null = null;
-
 function getSharedObserver(): IntersectionObserver {
   if (sharedObserver) return sharedObserver;
   sharedObserver = new IntersectionObserver(
@@ -80,7 +63,6 @@ function getSharedObserver(): IntersectionObserver {
 function useLazyVisible() {
   const ref = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(false);
-
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -99,15 +81,9 @@ function useLazyVisible() {
       visibilityCallbacks.delete(el);
     };
   }, []);
-
   return { ref, isVisible };
 }
 
-/* ──────────────────────────────────────────────────────────────
-   Uptime Bar — slot list memoized; hover state lifted to a ref-less
-   single tooltip overlay so hovering one slot does NOT re-render the
-   other N-1 slots.
-   ────────────────────────────────────────────────────────────── */
 interface UptimeBarProps {
   slots: UptimeSlot[];
 }
@@ -115,9 +91,6 @@ interface UptimeBarProps {
 const UptimeBar = memo(function UptimeBar({ slots }: UptimeBarProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [tooltip, setTooltip] = useState<{ idx: number; left: number } | null>(null);
-
-  // Render slot DOM only once per `slots` reference. Hover effects are pure CSS
-  // (group-hover dimming), avoiding React re-renders on mouse move.
   const slotEls = useMemo(
     () => (
       <>
@@ -154,7 +127,6 @@ const UptimeBar = memo(function UptimeBar({ slots }: UptimeBarProps) {
     ),
     [slots],
   );
-
   const onMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
     if (!target.classList.contains('uptime-slot')) {
@@ -175,9 +147,7 @@ const UptimeBar = memo(function UptimeBar({ slots }: UptimeBarProps) {
         : { idx, left: center },
     );
   }, []);
-
   const onMouseLeave = useCallback(() => setTooltip(null), []);
-
   return (
     <div
       ref={containerRef}
@@ -197,10 +167,6 @@ const UptimeBar = memo(function UptimeBar({ slots }: UptimeBarProps) {
     </div>
   );
 });
-
-/* ──────────────────────────────────────────────────────────────
-   Single node row — list-row treatment
-   ────────────────────────────────────────────────────────────── */
 interface NodeRowProps {
   node: NodeWithStatus;
   uptime: UptimeResult | null;
@@ -213,7 +179,6 @@ const NodeRow = memo(function NodeRow({ node, uptime, loading, onNavigate }: Nod
   const isOnline = node.status === 'online';
   const pct = uptime?.uptimePercent ?? null;
   const incidents = uptime?.offlineSlots ?? 0;
-
   const pctTone =
     pct === null
       ? 'text-muted-foreground'
@@ -222,9 +187,7 @@ const NodeRow = memo(function NodeRow({ node, uptime, loading, onNavigate }: Nod
       : pct >= 95
       ? 'text-warning'
       : 'text-destructive';
-
   const handleClick = useCallback(() => onNavigate(node.uuid), [onNavigate, node.uuid]);
-
   return (
     <div
       className="uptime-row group relative px-3 py-2.5 sm:px-4 sm:py-3 cursor-pointer"
@@ -247,7 +210,6 @@ const NodeRow = memo(function NodeRow({ node, uptime, loading, onNavigate }: Nod
               [{node.group}]
             </span>
           )}
-
           <span className="ml-auto flex shrink-0 items-center gap-2">
             {incidents > 0 && (
               <span className="hidden sm:inline-flex items-center gap-1 text-xxs font-metric font-bold text-destructive bg-destructive/10 border border-destructive/30 px-1.5 py-0.5 rounded">
@@ -267,7 +229,6 @@ const NodeRow = memo(function NodeRow({ node, uptime, loading, onNavigate }: Nod
             <ChevronRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-all -translate-x-1 group-hover:translate-x-0" />
           </span>
         </div>
-
         <div className="relative pt-[3px]">
           {uptime ? (
             <UptimeBar slots={uptime.slots} />
@@ -283,10 +244,6 @@ const NodeRow = memo(function NodeRow({ node, uptime, loading, onNavigate }: Nod
     </div>
   );
 });
-
-/* ──────────────────────────────────────────────────────────────
-   Module-level incremental cache
-   ────────────────────────────────────────────────────────────── */
 interface NodeCache {
   records: LoadRecord[];
   result: UptimeResult;
@@ -299,14 +256,9 @@ interface IncrementalCache {
 }
 
 let _cache: IncrementalCache | null = null;
-
-/* ──────────────────────────────────────────────────────────────
-   Concurrency limiter — cap parallel fetches to N (avoid 50+ in flight)
-   ────────────────────────────────────────────────────────────── */
 const FETCH_CONCURRENCY = 6;
 let _activeFetches = 0;
 const _fetchQueue: Array<() => void> = [];
-
 function acquireFetchSlot(): Promise<void> {
   if (_activeFetches < FETCH_CONCURRENCY) {
     _activeFetches++;
@@ -326,16 +278,12 @@ function releaseFetchSlot() {
   if (next) next();
 }
 
-/* ──────────────────────────────────────────────────────────────
-   LazyNodeRow — fetches data only when scrolled into view
-   ────────────────────────────────────────────────────────────── */
 interface LazyNodeRowProps {
   node: NodeWithStatus;
   rangeHours: number;
   onNavigate: (uuid: string) => void;
   onResult: (uuid: string, result: UptimeResult) => void;
   forceKey: number;
-  /** Index used for tiny initial-fetch stagger */
   indexHint: number;
 }
 
@@ -352,13 +300,10 @@ const LazyNodeRow = memo(function LazyNodeRow({
   const [loading, setLoading] = useState(false);
   const fetchedRef = useRef(false);
   const lastForceKey = useRef(forceKey);
-
   const onResultRef = useRef(onResult);
   useEffect(() => {
     onResultRef.current = onResult;
   }, [onResult]);
-
-  // Hydrate from cache synchronously on mount/range change
   useEffect(() => {
     if (_cache && _cache.rangeHours === rangeHours) {
       const cached = _cache.nodes.get(node.uuid);
@@ -369,36 +314,28 @@ const LazyNodeRow = memo(function LazyNodeRow({
         return;
       }
     }
-    // range changed and no cache → reset local state
     setUptime(null);
     fetchedRef.current = false;
   }, [node.uuid, rangeHours]);
-
   useEffect(() => {
     const isForceRefresh = forceKey !== lastForceKey.current;
     lastForceKey.current = forceKey;
-
     if (!isVisible && !isForceRefresh) return;
     if (fetchedRef.current && !isForceRefresh) return;
-
     let cancelled = false;
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
-
     const doFetch = async () => {
       if (!_cache || _cache.rangeHours !== rangeHours) {
         _cache = { nodes: new Map(), rangeHours };
       }
-
       const cached = _cache.nodes.get(node.uuid);
       const isIncremental =
         cached && !isForceRefresh && Date.now() - cached.fetchedAt < 30 * 60_000;
-
       await acquireFetchSlot();
       if (cancelled) {
         releaseFetchSlot();
         return;
       }
-
       setLoading(true);
       try {
         let fetchHours = rangeHours;
@@ -406,24 +343,19 @@ const LazyNodeRow = memo(function LazyNodeRow({
           const deltaMs = Date.now() - cached!.fetchedAt;
           fetchHours = Math.ceil(deltaMs / 3600_000) + 1;
         }
-
         const data = await apiService.getLoadHistory(node.uuid, fetchHours, { loadType: 'cpu' });
         if (cancelled) return;
-
         const newRecords = (data?.records ?? []) as unknown as LoadRecord[];
         const finalRecords =
           isIncremental && cached
             ? mergeRecords(cached.records, newRecords, rangeHours)
             : newRecords;
-
         const result = computeUptime(finalRecords, rangeHours);
-
         _cache!.nodes.set(node.uuid, {
           records: finalRecords,
           result,
           fetchedAt: Date.now(),
         });
-
         setUptime(result);
         onResultRef.current(node.uuid, result);
         fetchedRef.current = true;
@@ -434,29 +366,23 @@ const LazyNodeRow = memo(function LazyNodeRow({
         if (!cancelled) setLoading(false);
       }
     };
-
-    // Stagger initial fetches a touch to spread network load smoothly
     const delay = !fetchedRef.current ? Math.min(indexHint * FETCH_STAGGER_MS, 500) : 0;
     if (delay > 0) {
       timeoutId = setTimeout(doFetch, delay);
     } else {
       doFetch();
     }
-
     return () => {
       cancelled = true;
       if (timeoutId) clearTimeout(timeoutId);
     };
   }, [isVisible, forceKey, node.uuid, rangeHours, indexHint]);
-
-  // Background incremental refresh
   useEffect(() => {
     if (!isVisible || !fetchedRef.current) return;
     const timer = setInterval(async () => {
       if (!_cache || _cache.rangeHours !== rangeHours) return;
       const cached = _cache.nodes.get(node.uuid);
       if (!cached || Date.now() - cached.fetchedAt < NODE_REFRESH_INTERVAL) return;
-
       await acquireFetchSlot();
       try {
         const deltaMs = Date.now() - cached.fetchedAt;
@@ -465,64 +391,45 @@ const LazyNodeRow = memo(function LazyNodeRow({
         const newRecords = (data?.records ?? []) as unknown as LoadRecord[];
         const merged = mergeRecords(cached.records, newRecords, rangeHours);
         const result = computeUptime(merged, rangeHours);
-
         _cache!.nodes.set(node.uuid, {
           records: merged,
           result,
           fetchedAt: Date.now(),
         });
-
         setUptime(result);
         onResultRef.current(node.uuid, result);
-      } catch {
-        /* ignore */
-      } finally {
+      } catch { /* ignore */ } finally {
         releaseFetchSlot();
       }
     }, NODE_REFRESH_INTERVAL);
     return () => clearInterval(timer);
   }, [isVisible, node.uuid, rangeHours]);
-
   return (
     <div ref={ref}>
       <NodeRow node={node} uptime={uptime} loading={loading} onNavigate={onNavigate} />
     </div>
   );
 });
-
-/* ══════════════════════════════════════════════════════════════
-   UptimeView — main exported component
-   ══════════════════════════════════════════════════════════════ */
 interface UptimeViewProps {
   nodes: NodeWithStatus[];
 }
 
 type SortMode = 'weight' | 'uptime';
-
 export function UptimeView({ nodes }: UptimeViewProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { recordPreserveTime } = useAppConfig();
-
   const uptimeRanges = useMemo(
     () => buildUptimeRanges(recordPreserveTime),
     [recordPreserveTime],
   );
-
   const [rangeIdx, setRangeIdx] = useState(0);
   const range = uptimeRanges[Math.min(rangeIdx, uptimeRanges.length - 1)];
-
   const [forceKey, setForceKey] = useState(0);
   const [sortMode, setSortMode] = useState<SortMode>('weight');
-
-  /* ─── Batched result map ──────────────────────────────────────
-     LazyNodeRow children call onResult; we accumulate in a ref and
-     flush once per animation frame to avoid N state-updates → N
-     parent re-renders during initial load. */
   const [resultMap, setResultMap] = useState<Map<string, UptimeResult>>(new Map());
   const pendingResultsRef = useRef<Map<string, UptimeResult>>(new Map());
   const flushScheduledRef = useRef(false);
-
   const handleResult = useCallback((uuid: string, result: UptimeResult) => {
     pendingResultsRef.current.set(uuid, result);
     if (flushScheduledRef.current) return;
@@ -539,26 +446,17 @@ export function UptimeView({ nodes }: UptimeViewProps) {
       });
     });
   }, []);
-
-  // Reset on range change
   useEffect(() => {
     pendingResultsRef.current.clear();
     setResultMap(new Map());
   }, [range.hours]);
-
-  // Stable navigation handler reference
   const handleNavigate = useCallback((uuid: string) => navigate(`/node/${uuid}`), [navigate]);
-
-  // Stable node uuid list — only changes when nodes are truly added/removed
   const nodeUuidKey = useMemo(() => nodes.map((n) => n.uuid).sort().join(','), [nodes]);
-
   const baseSortedNodes = useMemo(
     () => [...nodes].sort((a, b) => (a.weight ?? 0) - (b.weight ?? 0)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [nodeUuidKey],
   );
-
-  // Apply optional sort by uptime
   const visibleList = useMemo(() => {
     if (sortMode === 'weight') return baseSortedNodes;
     return [...baseSortedNodes].sort((a, b) => {
@@ -567,8 +465,6 @@ export function UptimeView({ nodes }: UptimeViewProps) {
       return ap - bp;
     });
   }, [baseSortedNodes, resultMap, sortMode]);
-
-  // Aggregate metrics
   const totalCount = nodes.length;
   const onlineCount = useMemo(
     () => nodes.filter((n) => n.status === 'online').length,
@@ -578,7 +474,6 @@ export function UptimeView({ nodes }: UptimeViewProps) {
   const isLoading = loadedCount === 0 && baseSortedNodes.length > 0;
   const loadProgress =
     baseSortedNodes.length > 0 ? loadedCount / baseSortedNodes.length : 1;
-
   const { avgUptime, totalIncidents } = useMemo(() => {
     if (resultMap.size === 0) return { avgUptime: null as number | null, totalIncidents: 0 };
     let sum = 0;
@@ -589,17 +484,13 @@ export function UptimeView({ nodes }: UptimeViewProps) {
     });
     return { avgUptime: sum / resultMap.size, totalIncidents: inc };
   }, [resultMap]);
-
   const sloMet = avgUptime !== null && avgUptime >= SLO_THRESHOLD;
-
   const handleRefresh = useCallback(() => {
     _cache = null;
     pendingResultsRef.current.clear();
     setResultMap(new Map());
     setForceKey((k) => k + 1);
   }, []);
-
-  // Time-axis ticks — recomputed only when range changes
   const axisTicks = useMemo(() => {
     const now = Date.now();
     const rangeMs = range.hours * 3600_000;
@@ -611,7 +502,6 @@ export function UptimeView({ nodes }: UptimeViewProps) {
       { label: t('time.now') },
     ];
   }, [range.hours, t]);
-
   return (
     <div className="space-y-4 sm:space-y-5 uptime-view">
       {/* ═══ Status strip — single source of truth for KPIs ═══ */}
@@ -626,7 +516,6 @@ export function UptimeView({ nodes }: UptimeViewProps) {
             aria-hidden
           />
         )}
-
         <div className="flex flex-col lg:flex-row lg:items-stretch divide-y lg:divide-y-0 lg:divide-x divide-border/40">
           {/* Pillar 1 — SLO verdict */}
           <div className="flex items-center gap-3 px-4 py-3 lg:py-4 lg:flex-[1.4]">
@@ -687,7 +576,6 @@ export function UptimeView({ nodes }: UptimeViewProps) {
               </div>
             </div>
           </div>
-
           {/* Pillar 2 — avg uptime % */}
           <div className="flex items-center gap-3 px-4 py-3 lg:flex-1">
             <div className="flex flex-col">
@@ -711,7 +599,6 @@ export function UptimeView({ nodes }: UptimeViewProps) {
               </span>
             </div>
           </div>
-
           {/* Pillar 3 — fleet status counts */}
           <div className="flex items-center gap-6 px-4 py-3 lg:flex-1">
             <div className="flex flex-col gap-1.5">
@@ -749,7 +636,6 @@ export function UptimeView({ nodes }: UptimeViewProps) {
               </span>
             </div>
           </div>
-
           {/* Pillar 4 — controls */}
           <div className="flex items-center gap-2 px-3 py-3 lg:py-3 flex-wrap">
             <button
@@ -763,7 +649,6 @@ export function UptimeView({ nodes }: UptimeViewProps) {
             >
               <ArrowDown01 className="h-3.5 w-3.5" />
             </button>
-
             <div className="flex border border-border/60 rounded overflow-hidden">
               {uptimeRanges.map((r, idx) => (
                 <button
@@ -780,7 +665,6 @@ export function UptimeView({ nodes }: UptimeViewProps) {
                 </button>
               ))}
             </div>
-
             <button
               onClick={handleRefresh}
               className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded hover:bg-muted/50 transition-colors text-muted-foreground hover:text-foreground"
@@ -791,7 +675,6 @@ export function UptimeView({ nodes }: UptimeViewProps) {
           </div>
         </div>
       </div>
-
       {/* ═══ Shared time-axis ═══ */}
       {baseSortedNodes.length > 0 && (
         <div className="uptime-axis relative px-3 sm:px-4">
@@ -822,7 +705,6 @@ export function UptimeView({ nodes }: UptimeViewProps) {
           </div>
         </div>
       )}
-
       {/* ═══ Node list — show ALL nodes by default ═══ */}
       {baseSortedNodes.length > 0 && (
         <div className="node-card-commander rounded-lg border border-border/60 bg-card/60 backdrop-blur-xl overflow-hidden commander-corners relative">

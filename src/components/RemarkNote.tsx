@@ -4,25 +4,13 @@ import { cn } from '@/lib/utils';
 
 type Variant = 'public' | 'private';
 type Layout = 'block' | 'inline';
-
 interface RemarkNoteProps {
   text?: string | null;
   variant?: Variant;
-  /**
-   * `block` — full note card with header chip + body, used in side panels & detail header.
-   * `inline` — single-line compact form (icon + text), used inside dense cards.
-   */
   layout?: Layout;
   className?: string;
 }
 
-/**
- * RemarkNote — a clearly-labelled annotation block so users can tell at a glance
- * that the text is a human-written note rather than another data field.
- *
- * - Public remark uses the primary accent.
- * - Private remark uses the warning accent and is gated upstream.
- */
 export function RemarkNote({
   text,
   variant = 'public',
@@ -31,10 +19,8 @@ export function RemarkNote({
 }: RemarkNoteProps) {
   const { t } = useTranslation();
   if (!text) return null;
-
   const Icon = variant === 'private' ? Lock : MessageSquareText;
   const label = variant === 'private' ? t('label.privateRemark') : t('label.remark');
-
   const accent =
     variant === 'private'
       ? {
@@ -53,7 +39,6 @@ export function RemarkNote({
           body: 'text-foreground/80',
           surface: 'bg-primary/5',
         };
-
   if (layout === 'inline') {
     return (
       <p
@@ -74,7 +59,6 @@ export function RemarkNote({
       </p>
     );
   }
-
   return (
     <div
       className={cn(

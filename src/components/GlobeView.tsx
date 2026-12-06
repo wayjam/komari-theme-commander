@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useCallback, memo } from 'react';
-// Note: useState retained for selectedNodeId; useRef now used by FrameCounter for direct DOM writes.
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Globe } from '@/components/Globe';
@@ -20,16 +19,10 @@ interface GlobeViewProps {
   nodes: NodeWithStatus[];
   loading?: boolean;
   onViewCharts: (uuid: string, name: string) => void;
-  /** UUID of the hub node configured via `theme_settings.globe_hub_node`.
-   *  Forwarded to the Globe component so it can draw hub-and-spoke arcs.
-   *  `null` (the default) disables arcs. */
   hubNodeUuid?: string | null;
 }
 
 const GLOBE_AUTO_ROTATE_KEY = 'globeAutoRotate';
-
-/** User override from the on-page start/stop control. `null` = follow
- *  `theme_settings.globe_mode` from the server. */
 function readAutoRotateOverride(): boolean | null {
   const saved = localStorage.getItem(GLOBE_AUTO_ROTATE_KEY);
   if (saved === 'true') return true;
@@ -44,10 +37,6 @@ export function GlobeView({ nodes, loading = false, onViewCharts, hubNodeUuid = 
   const isMobile = useIsMobile(1024); // < lg → mobile/tablet portrait
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const clearSelection = useCallback(() => setSelectedNodeId(null), []);
-
-  /* Follow server `globe_mode` until the viewer clicks start/stop (which
-   * persists a local override). Derived — not useState — so admin changes
-   * and visibility refetches apply without a remount. */
   const [autoRotateOverride, setAutoRotateOverride] = useState<boolean | null>(
     readAutoRotateOverride,
   );
@@ -57,25 +46,15 @@ export function GlobeView({ nodes, loading = false, onViewCharts, hubNodeUuid = 
   const globeAutoSpinFps = configLoaded && autoRotate
     ? getGlobeAutoSpinFps(themeConfig.globe_marker_style)
     : 0;
-
   const startRotation = useCallback(() => {
     setAutoRotateOverride(true);
     localStorage.setItem(GLOBE_AUTO_ROTATE_KEY, 'true');
   }, []);
-
   const stopRotation = useCallback(() => {
     setAutoRotateOverride(false);
     localStorage.setItem(GLOBE_AUTO_ROTATE_KEY, 'false');
   }, []);
-
-  // Feed enabled on themes with HUD aesthetic. Clean theme stays minimal.
   const showFeed = resolvedTheme === 'deepspace' || resolvedTheme === 'lumina';
-
-  /* Threats list — top-3 nodes either spiking CPU or starving RAM.
-   * Single-pass scan with early exit; small N, microsecond cost. Not
-   * memoised because the result is only consumed inline in this render's
-   * JSX (no memoed child receives it as a prop), so reference stability
-   * wouldn't buy us anything. */
   const threats: NodeWithStatus[] = [];
   for (const n of nodes) {
     if (n.status !== 'online' || !n.stats) continue;
@@ -86,16 +65,7 @@ export function GlobeView({ nodes, loading = false, onViewCharts, hubNodeUuid = 
       if (threats.length >= 3) break;
     }
   }
-
   return (
-    // Mobile (<lg): single column, globe stage owns full height; the
-    // fleet panel rides on top as a bottom sheet. Desktop (lg+): the
-    // original two-column row with a 22rem fixed-width sidebar.
-    //
-    // Height: use 100dvh on mobile so iOS Safari's address-bar collapse
-    // doesn't cause layout jumps, and subtract the visible header (~9 +
-    // mobile row 2 ~10 = ~76px) + footer (~36px) + main vertical padding
-    // (~40px). Desktop preserves the original 100vh-based formula.
     <div
       className={cn(
         'relative z-10 flex flex-col lg:flex-row gap-4 lg:gap-5 w-full',
@@ -107,7 +77,6 @@ export function GlobeView({ nodes, loading = false, onViewCharts, hubNodeUuid = 
           from inflating this flex item's intrinsic width and breaking layout. */}
       <div className="flex-1 min-w-0 flex flex-col min-h-0 relative commander-corners z-30">
         <span className="corner-bottom" />
-
         {/* ① Top KPI Strip */}
         <GlobeTopStrip
           nodes={nodes}
@@ -115,7 +84,6 @@ export function GlobeView({ nodes, loading = false, onViewCharts, hubNodeUuid = 
           onStartRotation={startRotation}
           onStopRotation={stopRotation}
         />
-
         {/* ② Stage (globe + ambient layers) */}
         <div
           className="relative flex-1 min-w-0 min-h-0 flex items-center justify-center overflow-hidden"
@@ -130,7 +98,6 @@ export function GlobeView({ nodes, loading = false, onViewCharts, hubNodeUuid = 
               objects every 2s. They depend only on theme + locale. */}
           <StageChrome theme={resolvedTheme} t={t} autoSpinFps={globeAutoSpinFps} />
           </div>
-
           {/* Threats — top right (compact, single column).
               Pulses are staggered by index so the four red elements (header
               dot + up to three rows) read as a rolling wave instead of a
@@ -166,7 +133,6 @@ export function GlobeView({ nodes, loading = false, onViewCharts, hubNodeUuid = 
               </div>
             </div>
           )}
-
           {/* Globe canvas — wait for theme_settings before mounting cobe so
               globe_marker_style is correct on first createGlobe(). Remount
               when the admin changes marker tier (rich/calm/lite). */}
@@ -189,7 +155,6 @@ export function GlobeView({ nodes, loading = false, onViewCharts, hubNodeUuid = 
               <HudSpinner size="lg" />
             </div>
           )}
-
           {/* Loading overlay — letterspacing matches the rest of the stage
               chrome (sector label, threats, frame counter all at 0.22em) so
               the loading state doesn't read as a different typographic
@@ -203,7 +168,6 @@ export function GlobeView({ nodes, loading = false, onViewCharts, hubNodeUuid = 
             </div>
           )}
         </div>
-
         {/* ③ Bottom Telemetry Feed — hidden on mobile so the bottom-sheet
              handle isn't competing with another small chrome strip for the
              user's eye. Desktop keeps the feed for ambience. */}
@@ -211,7 +175,6 @@ export function GlobeView({ nodes, loading = false, onViewCharts, hubNodeUuid = 
           <GlobeTelemetryFeed nodes={nodes} enabled={showFeed} />
         </div>
       </div>
-
       {/* Sidebar — desktop right column */}
       <Sidebar
         nodes={nodes}
@@ -221,7 +184,6 @@ export function GlobeView({ nodes, loading = false, onViewCharts, hubNodeUuid = 
         onViewCharts={onViewCharts}
         className="hidden lg:flex w-full lg:w-[22rem] h-full shrink-0"
       />
-
       {/* Mobile fleet — bottom sheet overlay (handled inside MobileFleetSheet
           which is `lg:hidden` itself). The Sidebar below is reused verbatim
           inside the sheet, so the list/detail logic stays in one place. */}
@@ -241,16 +203,6 @@ export function GlobeView({ nodes, loading = false, onViewCharts, hubNodeUuid = 
   );
 }
 
-/* ─────────── Static stage decoration ───────────
- * The DeepSpace / Lumina ambient layers, radar background, cardinal markers,
- * sector label and frame counter are all driven entirely by `theme` (and the
- * sector label by `t`). Pulled into a memoed sub-component so the every-2s
- * WS tick — which mutates `nodes` and thus re-renders `GlobeView` — doesn't
- * re-evaluate ~15 div elements with new className strings and style objects
- * just to produce the same DOM. React.memo with default shallow compare is
- * fine: `theme` is a primitive and `t` is stable for the session (only
- * changes on language switch).
- */
 interface StageChromeProps {
   theme: VisualTheme;
   t: TFunction;
@@ -272,7 +224,6 @@ const StageChrome = memo(function StageChrome({ theme, t, autoSpinFps }: StageCh
           />
         </>
       )}
-
       {/* Lumina ambient */}
       {theme === 'lumina' && (
         <>
@@ -285,12 +236,9 @@ const StageChrome = memo(function StageChrome({ theme, t, autoSpinFps }: StageCh
           <div className="lumina-pulse-ring" />
         </>
       )}
-
       {/* Radar background — moved to Globe overlay (above canvas, below markers) */}
-
       {/* Cardinal markers — N / E / S / W */}
       <CardinalMarkers />
-
       {/* Sector + Frame counter (mission-control chrome) */}
       <div className="absolute top-3 left-3 z-20 pointer-events-none text-xs font-mono text-primary/45 uppercase tracking-[0.22em]">
         ▌{t('hud.sector')} ALPHA
@@ -299,15 +247,12 @@ const StageChrome = memo(function StageChrome({ theme, t, autoSpinFps }: StageCh
     </>
   );
 });
-
-/* ─────────── Cardinal markers (N/E/S/W) ─────────── */
 const CARDINALS = [
   { label: 'N', pos: 'top-2 left-1/2 -translate-x-1/2' },
   { label: 'S', pos: 'bottom-2 left-1/2 -translate-x-1/2' },
   { label: 'W', pos: 'left-2 top-1/2 -translate-y-1/2' },
   { label: 'E', pos: 'right-2 top-1/2 -translate-y-1/2' },
 ] as const;
-
 const CardinalMarkers = memo(function CardinalMarkers() {
   return (
     <div className="absolute inset-0 pointer-events-none z-10 hidden sm:block">
@@ -322,11 +267,6 @@ const CardinalMarkers = memo(function CardinalMarkers() {
     </div>
   );
 });
-
-/* ─────────── Fake frame counter (mission-control flair) ───────────
- * Updates 1×/s. Originally used setState which forced a per-second
- * re-render of GlobeView. Now writes directly into a span via ref so
- * the React tree is untouched on tick. Also pauses while page hidden. */
 const FrameCounter = memo(function FrameCounter({ fps }: { fps: number }) {
   const frameRef = useRef<HTMLSpanElement>(null);
   const startRef = useRef(Date.now());

@@ -16,19 +16,15 @@ function resolveLanguage(lang: string): SupportedLanguage {
 }
 
 const MENU_ID = 'language-switcher-menu';
-
 const menuItemClass = cn(
   'w-full flex min-h-9 items-center gap-2.5 px-3 py-2 sm:py-1.5 rounded-md text-left transition-colors cursor-pointer',
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-popover',
 );
-
 export function LanguageSwitcher() {
   const { t, i18n } = useTranslation();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
-
   const currentLang = resolveLanguage(i18n.language);
-
   useEffect(() => {
     if (!dropdownOpen) return;
     const handler = (e: MouseEvent) => {
@@ -46,7 +42,6 @@ export function LanguageSwitcher() {
       document.removeEventListener('keydown', onKey);
     };
   }, [dropdownOpen]);
-
   return (
     <div className="relative" ref={panelRef}>
       <Button
@@ -62,7 +57,6 @@ export function LanguageSwitcher() {
       >
         <Languages className="h-3.5 w-3.5" aria-hidden />
       </Button>
-
       {dropdownOpen && (
         <div
           id={MENU_ID}

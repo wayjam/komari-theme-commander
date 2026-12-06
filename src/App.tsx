@@ -26,7 +26,6 @@ import { NodeNetworkPage } from '@/pages/NodeNetworkPage';
 function App() {
   const [viewMode, setViewMode] = useState<ViewMode>(getInitialViewMode);
   const location = useLocation();
-
   const { nodes, loading, refreshNodes } = useNodes();
   const { activeEffects } = useEffects();
   const appConfig = useAppConfig();
@@ -34,10 +33,8 @@ function App() {
   const { maskNodes, setDefaultPrivacyMode } = usePrivacyMode();
   const { siteName, siteDescription, version, customBody } = useSiteMeta();
   const fleetSummary = useFleetSummary(nodes);
-
   const { themeConfig } = appConfig;
   const logoSrc = useMemo(() => getCommanderLogoDataUri(resolvedTheme), [resolvedTheme]);
-
   useEffect(() => {
     if (!appConfig.loaded) return;
     const savedTheme = localStorage.getItem('appearance');
@@ -45,26 +42,21 @@ function App() {
       setTheme(themeConfig.default_theme);
     }
   }, [appConfig.loaded, themeConfig.default_theme, setTheme]);
-
   useEffect(() => {
     if (!appConfig.loaded) return;
     setDefaultPrivacyMode(themeConfig.enable_privacy_mode);
   }, [appConfig.loaded, themeConfig.enable_privacy_mode, setDefaultPrivacyMode]);
-
   const maskedNodes = useMemo(() => maskNodes(nodes), [maskNodes, nodes]);
-
   const hubNodeUuid = useMemo<string | null>(() => {
     const target = themeConfig.globe_hub_node?.trim().toLowerCase();
     if (!target) return null;
     const match = nodes.find(n => n.name.trim().toLowerCase() === target);
     return match?.uuid ?? null;
   }, [nodes, themeConfig.globe_hub_node]);
-
   const handleSetViewMode = useCallback((mode: ViewMode) => {
     setViewMode(mode);
     localStorage.setItem('nodeViewMode', mode);
   }, []);
-
   useEffect(() => {
     if (!appConfig.loaded) return;
     const savedView = localStorage.getItem('nodeViewMode');
@@ -86,22 +78,18 @@ function App() {
     viewMode,
     handleSetViewMode,
   ]);
-
   const isDashboard = location.pathname === '/';
   const { networkStats, avgCpu, cpuSampled, onlineUuids, hasCriticalNode } = fleetSummary;
   const shouldFetchSparklines = isDashboard && (viewMode === 'grid' || viewMode === 'table') && appConfig.isLoggedIn;
   const showFooterMetaOnMobile = Boolean(appConfig.isLoggedIn && version);
-
   const nodesContextValue = useMemo(
     () => ({ nodes: maskedNodes, loading, refreshNodes, hubNodeUuid }),
     [maskedNodes, loading, refreshNodes, hubNodeUuid],
   );
-
   const viewModeContextValue = useMemo(
     () => ({ viewMode, setViewMode: handleSetViewMode }),
     [viewMode, handleSetViewMode],
   );
-
   return (
     <NodesContext.Provider value={nodesContextValue}>
       <RecentStatsProvider onlineUuids={onlineUuids} enabled={shouldFetchSparklines}>
@@ -113,7 +101,6 @@ function App() {
               logoSrc={logoSrc}
               hasCriticalNode={hasCriticalNode}
             />
-
             <main className="flex-1 container mx-auto px-3 sm:px-4 py-5 sm:py-7">
               <Routes>
                 <Route path="/" element={<Dashboard />} />
@@ -121,7 +108,6 @@ function App() {
                 <Route path="/node/:uuid/network" element={<NodeNetworkPage />} />
               </Routes>
             </main>
-
             <AppFooter
               avgCpu={avgCpu}
               cpuSampled={cpuSampled}
@@ -132,7 +118,6 @@ function App() {
               customFooter={themeConfig.custom_footer}
               showFooterMetaOnMobile={showFooterMetaOnMobile}
             />
-
             <Starfield />
             <EffectsOverlay activeEffects={activeEffects} />
           </div>
@@ -141,5 +126,4 @@ function App() {
     </NodesContext.Provider>
   );
 }
-
 export default App;
