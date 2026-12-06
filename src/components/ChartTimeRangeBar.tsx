@@ -58,7 +58,7 @@ export function ChartTimeRangeBar<T extends TimeRangeId>({
             aria-pressed={value === opt.id}
             disabled={loading}
             className={cn(
-              'cursor-pointer rounded h-9 sm:h-6 min-w-9 sm:min-w-0 px-2.5 font-mono text-xs tabular-nums transition-all duration-150 shrink-0',
+              'cursor-pointer rounded h-9 sm:h-6 min-w-9 sm:min-w-0 px-2.5 font-mono text-xs tabular-nums transition-[color,background-color,box-shadow] duration-150 shrink-0',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
               'disabled:opacity-50 disabled:cursor-not-allowed',
               value === opt.id

@@ -733,10 +733,13 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(
           />,
           cobeWrapper
         ))}
-        {/* Per-marker speed pill — rich mode only while hub-and-spoke arcs
-            are active. */}
-        {markerStyle === 'rich' && cobeWrapper && globeReady && hubRegionId && regionMarkers
-          .filter(region => region.status !== 'offline')
+        {/* Speed pill — only show on the hub or currently selected region to prevent
+            label collisions across dense geographic clusters. */}
+        {markerStyle === 'rich' && cobeWrapper && globeReady && regionMarkers
+          .filter(region =>
+            region.status !== 'offline' &&
+            (region.id === hubRegionId || region.id === selectedRegion?.region.id)
+          )
           .map(region => createPortal(
             <RegionSpeedOverlay
               key={`speed-${region.id}`}

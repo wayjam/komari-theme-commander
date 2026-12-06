@@ -208,13 +208,13 @@ export function AppFooter({
               <span className="footer-pri-2 leading-none" dangerouslySetInnerHTML={{ __html: customBody }} />
             ) : (
               <>
-                <span className="footer-pri-2 leading-none">
-                  {t('footer.poweredBy')}{' '}
+                <span className="footer-pri-2 inline-flex items-baseline gap-1 text-xxs font-normal leading-none text-muted-foreground/55">
+                  <span>{t('footer.poweredBy')}</span>
                   <a
                     href="https://github.com/komari-monitor/komari"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-primary hover:underline"
+                    className="font-normal text-muted-foreground/80 transition-colors duration-150 hover:text-foreground underline-offset-4 hover:underline"
                   >
                     Komari Monitor
                   </a>
@@ -222,19 +222,19 @@ export function AppFooter({
                 {appConfig.isLoggedIn && version && (
                   <>
                     <FooterSep className="footer-pri-2" />
-                    <span className="footer-pri-2 font-metric tabular-nums text-muted-foreground/60 leading-none">
+                    <span className="footer-pri-2 text-xxs font-metric tabular-nums text-muted-foreground/55 leading-none">
                       {version}
                     </span>
                   </>
                 )}
                 <FooterSep className="footer-pri-1" />
-                <span className="footer-pri-1 leading-none">
-                  {t('footer.theme')}{' '}
+                <span className="footer-pri-1 inline-flex items-baseline gap-1 text-xxs font-normal leading-none text-muted-foreground/55">
+                  <span>{t('footer.theme')}</span>
                   <a
                     href="https://github.com/wayjam/komari-theme-commander"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-primary hover:underline"
+                    className="font-normal text-muted-foreground/80 transition-colors duration-150 hover:text-foreground underline-offset-4 hover:underline"
                   >
                     Commander
                   </a>

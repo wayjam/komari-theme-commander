@@ -61,7 +61,7 @@ function NodeRowContentInner({
     <button
       onClick={() => onSelectNode(node.uuid)}
       className={cn(
-        'relative w-full px-3 py-2.5 text-left transition-all duration-150 flex flex-col gap-1',
+        'relative w-full px-3 py-2.5 text-left transition-[background-color,border-color,box-shadow] duration-150 flex flex-col gap-1',
         'border-b border-border/28 bg-transparent cursor-pointer sidebar-node-item',
         'hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/30',
         isSelected && 'bg-primary/8 ring-1 ring-inset ring-primary/20 border-border/35'
@@ -71,16 +71,15 @@ function NodeRowContentInner({
         <span
           className={cn(
             'w-1.5 h-1.5 rounded-full flex-shrink-0',
-            isOnline ? 'bg-success' : 'bg-destructive',
-            isOnline && isSelected && 'motion-safe:animate-pulse'
+            isOnline ? 'bg-success' : 'bg-destructive'
           )}
         />
         <div className="flex-1 min-w-0">
           <div className="flex items-baseline gap-2 min-w-0">
             <span className="node-name text-base truncate shrink-0 max-w-[65%]">{node.name}</span>
             {(node.os || node.arch) && (
-              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground/80 truncate min-w-0">
-                <SystemIcon kind="os" value={node.os} className="h-3 w-3 shrink-0 opacity-80" />
+              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground/85 truncate min-w-0">
+                <SystemIcon kind="os" value={node.os} aria-hidden className="h-3 w-3 shrink-0 opacity-80" />
                 <span className="truncate">
                   {[node.os?.split(/[\s/]/)[0], node.arch, node.virtualization].filter(Boolean).join(' · ')}
                 </span>
@@ -309,7 +308,7 @@ function NodeListView({
       <div className="px-3 py-3 border-b border-border/40 bg-gradient-to-r from-muted/15 to-transparent relative overflow-hidden flex-shrink-0">
         <div className="absolute inset-0 pointer-events-none opacity-[0.03]" style={{ backgroundImage: 'linear-gradient(var(--foreground) 1px, transparent 1px), linear-gradient(90deg, var(--foreground) 1px, transparent 1px)', backgroundSize: '16px 16px' }} />
         <div className="flex items-center justify-between relative z-10">
-          <span className="text-sm font-display font-bold text-foreground uppercase tracking-widest leading-none">
+          <span className="text-sm font-display font-bold text-foreground tracking-wide leading-none">
             {t('fleet.status')}
           </span>
           <div className="flex items-stretch border border-border/40 rounded-sm overflow-hidden font-mono text-xxs tabular-nums bg-background/50 shrink-0">
@@ -610,7 +609,7 @@ function NodeDetailView({
           <div className="flex items-center gap-1.5">
             <span className={cn(
               'w-1.5 h-1.5 rounded-full shrink-0',
-              isOnline ? 'bg-success motion-safe:animate-pulse' : 'bg-destructive'
+              isOnline ? 'bg-success' : 'bg-destructive'
             )} />
             {isOnline && stats?.updated_at ? (
               <Tooltip>

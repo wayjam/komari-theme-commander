@@ -340,26 +340,26 @@ export function NodeList({ nodes = [], loading = false, onRefresh, defaultView =
                <div className="absolute top-0 right-0 w-1 h-1 border-t border-r border-primary/60" />
                <div className="absolute bottom-0 left-0 w-1 h-1 border-b border-l border-primary/60" />
                <div className="absolute bottom-0 right-0 w-1 h-1 border-b border-r border-primary/60" />
-               <div className="w-1 h-1 bg-primary/80 motion-safe:animate-pulse" style={{ animationDuration: '2s' }} />
+               <div className="w-1 h-1 bg-primary/80" />
             </div>
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="flex items-baseline gap-2.5 shrink-0">
-                <h2 className="font-display font-bold text-sm tracking-widest uppercase text-foreground leading-none">{t('fleet.title')}</h2>
+                <h2 className="font-display font-bold text-sm tracking-wide text-foreground leading-none">{t('fleet.title')}</h2>
               </div>
               {/* Stats Block — Flat, geometric industrial style */}
               <div className="flex items-stretch border border-border/40 rounded-sm overflow-hidden font-mono text-xxs sm:text-xs tabular-nums bg-background/50 shrink-0">
                 <div className="flex items-center gap-1.5 px-2 py-0.5 border-r border-border/40 bg-success/10 group/on">
                   <span className="w-1 h-2.5 bg-success shrink-0" aria-hidden />
                   <span className="text-foreground font-bold leading-none">{onlineCount}</span>
-                  <span className="text-muted-foreground/60 text-xxs uppercase hidden sm:inline">{t('status.on')}</span>
+                  <span className="text-muted-foreground/85 text-xxs hidden sm:inline">{t('status.on')}</span>
                 </div>
                 <div className="flex items-center gap-1.5 px-2 py-0.5 border-r border-border/40 bg-destructive/10 group/off">
                   <span className="w-1 h-2.5 bg-destructive shrink-0" aria-hidden />
                   <span className="text-foreground font-bold leading-none">{nodes.length - onlineCount}</span>
-                  <span className="text-muted-foreground/60 text-xxs uppercase hidden sm:inline">{t('status.off')}</span>
+                  <span className="text-muted-foreground/85 text-xxs hidden sm:inline">{t('status.off')}</span>
                 </div>
                 <div className="flex items-center gap-1 px-2 py-0.5 bg-muted/20">
-                  <span className="text-muted-foreground/60 text-xxs uppercase mr-0.5">ALL</span>
+                  <span className="text-muted-foreground/85 text-xxs mr-0.5">{t('filter.all')}</span>
                   <span className="text-foreground/80 font-bold leading-none">
                     {sortedNodes.length === nodes.length
                       ? nodes.length
@@ -382,18 +382,18 @@ export function NodeList({ nodes = [], loading = false, onRefresh, defaultView =
               <button
                 type="button"
                 onClick={() => setAssetStatsOpen(true)}
-                className="flex items-center justify-center gap-1.5 h-9 sm:h-6 px-3 rounded text-xxs font-mono border border-border/40 text-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 bg-background/50 transition-colors duration-200 cursor-pointer"
+                className="flex items-center justify-center gap-1.5 h-9 sm:h-6 px-3 rounded text-xs font-mono border border-border/40 text-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 bg-background/50 transition-colors duration-200 cursor-pointer"
                 title={t('assetStats.title')}
               >
                 <Landmark className="h-3 w-3 shrink-0" aria-hidden />
-                <span className="uppercase tracking-widest font-bold hidden sm:inline">{t('assetStats.short')}</span>
+                <span className="font-semibold hidden sm:inline">{t('assetStats.short')}</span>
               </button>
             )}
             {onRefresh && (
               <button
                 onClick={handleRefresh}
                 className={cn(
-                  'fleet-refresh-btn flex items-center justify-center gap-1.5 h-9 sm:h-6 px-3 rounded text-xxs font-mono border transition-colors duration-200 cursor-pointer overflow-hidden relative',
+                  'fleet-refresh-btn flex items-center justify-center gap-1.5 h-9 sm:h-6 px-3 rounded text-xs font-mono border transition-colors duration-200 cursor-pointer overflow-hidden relative',
                   isRefreshing
                     ? 'border-primary/40 text-primary bg-primary/10'
                     : 'border-border/40 text-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 bg-background/50'
@@ -401,7 +401,7 @@ export function NodeList({ nodes = [], loading = false, onRefresh, defaultView =
                 title={t('action.refresh')}
               >
                 <RefreshCw className={cn('h-3 w-3 transition-transform shrink-0', isRefreshing && 'motion-safe:animate-spin')} />
-                <span className="uppercase tracking-widest font-bold hidden sm:inline">{t('action.refresh')}</span>
+                <span className="font-semibold hidden sm:inline">{t('action.refresh')}</span>
               </button>
             )}
           </div>
